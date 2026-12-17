@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="思辨實驗室" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <title>思辨實驗室 — 批判性思維互動訓練 App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
+    .safe-bottom {
+      padding-bottom: calc(env(safe-area-inset-bottom) + 0.35rem);
+    }
+    button, a, select, input, textarea {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="glass-header safe-top sticky top-0 z-40 border-b border-slate-200/80">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">思辨實驗室</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Critical Thinking Lab</p>
+        </div>
+      </div>
+
+      <!-- Desktop & Tablet Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/60" aria-label="主導覽">
+        <button type="button" data-tab="train" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="swords" class="w-4 h-4"></i><span>實戰訓練</span>
+        </button>
+        <button type="button" data-tab="cases" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="file-search" class="w-4 h-4"></i><span>刑案推演</span>
+        </button>
+        <button type="button" data-tab="dissect" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="microscope" class="w-4 h-4"></i><span>論證拆解器</span>
+        </button>
+        <button type="button" data-tab="guide" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i><span>邏輯圖鑑</span>
+        </button>
+        <button type="button" data-tab="stats" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>能力儀表板</span>
+        </button>
+      </nav>
+
+      <!-- XP & Level Pill -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="header-streak-pill" class="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold">
+          <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span id="header-streak">0</span>
+        </div>
+        <button type="button" id="header-xp-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-xs font-semibold transition-colors">
+          <span id="header-level">Lv.1 觀察者</span>
+          <span class="text-indigo-300">|</span>
+          <span id="header-xp">0 XP</span>
+        </button>
+      </div>
+    </div>
+
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-28 md:pb-12">
+
+    <!-- ==================== TAB 1: 實戰訓練 ==================== -->
+    <section id="tab-train" class="tab-panel active space-y-5">
+      <!-- Top Filter & Progress Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="train-cat-filters">
+          <button type="button" data-cat="all" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">全部主題</button>
+          <button type="button" data-cat="logic" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">邏輯謬誤</button>
+          <button type="button" data-cat="bias" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">認知偏誤</button>
+          <button type="button" data-cat="data" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">數據陷阱</button>
+          <button type="button" data-cat="first_principles" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">第一性原理</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
+          <label for="train-domain-select" class="sr-only">領域篩選</label>
+          <select id="train-domain-select" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部領域</option>
+            <option value="forensics">刑案推論</option>
+            <option value="psych">犯罪心理</option>
+            <option value="negotiation">職場談判</option>
+            <option value="general">商業與日常</option>
+          </select>
+          <label for="train-diff-select" class="sr-only">難度篩選</label>
+          <select id="train-diff-select" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">全部難度</option>
+            <option value="easy">初級</option>
+            <option value="medium">中級</option>
+            <option value="hard">進階</option>
+          </select>
+          <span id="train-progress-text" class="text-xs font-semibold text-slate-500 whitespace-nowrap">總進度 0 / 20</span>
+        </div>
+      </div>
+
+      <!-- Scenario Card -->
+      <div id="scenario-container" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Bottom Navigation Controls -->
+      <div class="flex items-center justify-between gap-3">
+        <button type="button" id="btn-prev-q" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition-colors disabled:opacity-40">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i><span>上一題</span>
+        </button>
+        <button type="button" id="btn-random-q" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition-colors">
+          <i data-lucide="shuffle" class="w-4 h-4"></i><span>隨機未作答</span>
+        </button>
+        <button type="button" id="btn-next-q" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-1.5 transition-colors shadow-sm disabled:opacity-40">
+          <span>下一題</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 港臺刑案推演室 ==================== -->
+    <section id="tab-cases" class="tab-panel space-y-5">
+      <!-- Top Control Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="case-region-filters">
+          <button type="button" data-region="all" class="case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">全部地區</button>
+          <button type="button" data-region="HK" class="case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">香港案例</button>
+          <button type="button" data-region="TW" class="case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">台灣案例</button>
+          <button type="button" data-region="custom" class="case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">已匯入新聞</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-random-case" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs">
+            <i data-lucide="dices" class="w-4 h-4"></i><span>隨機抽取刑案</span>
+          </button>
+          <button type="button" id="btn-toggle-import-case" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+            <i data-lucide="database-zap" class="w-4 h-4"></i><span>匯入今日推送案</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Import Daily Case Drawer -->
+      <div id="import-case-drawer" class="hidden bg-violet-50/70 rounded-2xl border border-violet-200 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-violet-950">匯入每日推送或即時新聞案件</h3>
+            <p class="text-xs text-violet-700 mt-0.5">將每天 18:00 推送的港臺刑案或任何新聞線索貼入，即可在此進行盲測推演並一鍵複製回覆。</p>
+          </div>
+          <button type="button" id="btn-close-import-case" class="text-violet-500 hover:text-violet-800 p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="import-case-title" type="text" placeholder="案件標題（如：2026 某區離奇命案）" class="sm:col-span-2 rounded-xl border border-violet-200 bg-white px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <select id="import-case-region" class="rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500">
+            <option value="HK">香港（即時新聞）</option>
+            <option value="TW">台灣（即時新聞）</option>
+          </select>
+        </div>
+        <textarea id="import-case-clues" rows="3" placeholder="貼上初期公開線索（每行一條線索，例如時間點、現場條件、已知物證）..." class="w-full rounded-xl border border-violet-200 bg-white px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="import-csv-file" class="cursor-pointer px-3 py-1.5 rounded-xl bg-white hover:bg-violet-100 border border-violet-200 text-violet-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>批次匯入 Google Sheets CSV / JSON</span>
+            </label>
+            <input id="import-csv-file" type="file" accept=".csv,.json" class="hidden" />
+            <button type="button" id="btn-export-cases-json" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i><span>匯出卷宗 JSON</span>
+            </button>
+          </div>
+          <button type="button" id="btn-submit-import-case" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i><span>建立盲測推演卷宗</span>
+          </button>
+        </div>
+        <div class="pt-2 border-t border-violet-200/70 space-y-2">
+          <label for="sync-sheet-url" class="block text-[11px] font-semibold text-violet-800">一鍵同步 Google Sheets 資料庫（將試算表權限設為「知道連結者皆可檢視」即可直接拉取）：</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="sync-sheet-url" type="url" value="https://docs.google.com/spreadsheets/d/1G_BrZIG7Nh4mZiePyalKiQA6_7CgIn-YyPFJOdH_9rw/export?format=csv" class="flex-1 rounded-xl border border-violet-200 bg-white px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <button type="button" id="btn-sync-sheets" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 transition-colors">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>雲端同步新案</span>
+            </button>
+          </div>
+          <p id="sync-sheet-status" class="text-[11px] text-slate-500 hidden"></p>
+        </div>
+        <div class="pt-2 border-t border-violet-200/70 space-y-2">
+          <label for="import-json-paste" class="block text-[11px] font-semibold text-violet-800">或直接貼上每日 18:00 推送的 JSON 區塊：</label>
+          <div class="flex gap-2">
+            <input id="import-json-paste" type="text" placeholder='{"title":"...", "region":"HK", "clues":["線索1","線索2"]}' class="flex-1 rounded-xl border border-violet-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <button type="button" id="btn-paste-json-case" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">解析匯入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Case Workspace Container -->
+      <div id="case-workspace" class="space-y-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 論證拆解器 ==================== -->
+    <section id="tab-dissect" class="tab-panel space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">實戰論證拆解器</h2>
+            <p class="text-xs text-slate-500 mt-0.5">貼上任何新聞、廣告、投資建議或職場觀點，用結構化框架檢驗其邏輯與證據。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-400 mr-1">載入範例：</span>
+            <button type="button" data-preset="finance" class="preset-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition-colors">高息理財話術</button>
+            <button type="button" data-preset="health" class="preset-btn px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium transition-colors">養生偏方文章</button>
+            <button type="button" data-preset="work" class="preset-btn px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium transition-colors">職場加班文化</button>
+            <button type="button" data-preset="forensics" class="preset-btn px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-medium transition-colors">刑案證據推論</button>
+            <button type="button" data-preset="psych" class="preset-btn px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition-colors">犯罪心理偵訊</button>
+            <button type="button" data-preset="negotiation" class="preset-btn px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-medium transition-colors">職場薪資談判</button>
+            <button type="button" id="btn-clear-dissect" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition-colors">清空</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left Form -->
+          <div class="lg:col-span-7 space-y-4">
+            <div>
+              <label for="input-claim" class="block text-xs font-semibold text-slate-700 mb-1">1. 核心主張（對方想說服你相信什麼？）</label>
+              <textarea id="input-claim" rows="2" placeholder="例如：這套量化課程能讓新手三個月穩定月入十萬..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div>
+              <label for="input-evidence" class="block text-xs font-semibold text-slate-700 mb-1">2. 提出的證據（對方拿什麼來證明？）</label>
+              <textarea id="input-evidence" rows="2" placeholder="例如：貼了五位學員的獲利截圖與老師開跑車的照片..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-assumption" class="block text-xs font-semibold text-slate-700 mb-1">3. 隱藏前提（未明說卻假定成立的條件）</label>
+                <textarea id="input-assumption" rows="2" placeholder="例如：假設少數人的短期獲利能被所有人複製..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+              <div>
+                <label for="input-alternative" class="block text-xs font-semibold text-slate-700 mb-1">4. 替代解釋（還有其他可能的原因嗎？）</label>
+                <textarea id="input-alternative" rows="2" placeholder="例如：只是剛好遇到多頭市場，或截圖未顯示虧損單..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label for="input-first-principle" class="block text-xs font-semibold text-violet-700 mb-1 flex items-center gap-1">
+                <i data-lucide="atom" class="w-3.5 h-3.5"></i>
+                <span>5. 第一性原理還原（剝離經驗與立場後，最底層的物理/心理/制度事實是什麼？）</span>
+              </label>
+              <textarea id="input-first-principle" rows="2" placeholder="例如：從機制出發，無辜者在壓力下同樣會出現交感神經亢奮（冒汗、閃躲），因此生理焦慮不能直接推導出說謊..." class="w-full rounded-xl border border-violet-200 bg-violet-50/30 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1.5">6. 證據等級評估</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="evidence-level-group">
+                <button type="button" data-level="1" class="ev-level-btn px-2.5 py-2 rounded-xl border text-xs font-medium text-center transition-all">1. 傳聞 / 無來源</button>
+                <button type="button" data-level="2" class="ev-level-btn px-2.5 py-2 rounded-xl border text-xs font-medium text-center transition-all">2. 單一案例</button>
+                <button type="button" data-level="3" class="ev-level-btn px-2.5 py-2 rounded-xl border text-xs font-medium text-center transition-all">3. 相關性數據</button>
+                <button type="button" data-level="4" class="ev-level-btn px-2.5 py-2 rounded-xl border text-xs font-medium text-center transition-all">4. 對照 / 多方驗證</button>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1.5">7. 勾選偵測到的邏輯警訊（可複選）</span>
+              <div class="flex flex-wrap gap-2" id="redflag-group">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Live Diagnostic Panel -->
+          <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50 rounded-2xl border border-slate-200/80 p-5 space-y-5">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">論證體檢報告</span>
+                <span id="dissect-verdict-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">等待輸入</span>
+              </div>
+
+              <!-- Score Bar -->
+              <div class="bg-white rounded-xl p-4 border border-slate-200/70">
+                <div class="flex items-end justify-between mb-2">
+                  <span class="text-xs text-slate-500 font-medium">綜合可信度指數</span>
+                  <div class="flex items-baseline gap-1">
+                    <span id="dissect-score" class="text-3xl font-bold text-slate-900">50</span>
+                    <span class="text-xs text-slate-400">/ 100</span>
+                  </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="dissect-score-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 50%"></div>
+                </div>
+                <p id="dissect-summary" class="text-xs text-slate-600 mt-2.5 leading-relaxed">輸入主張並選擇證據等級與警訊，系統將即時產生檢驗建議與蘇格拉底反問句。</p>
+              </div>
+
+              <!-- Generated Socratic Questions -->
+              <div>
+                <h3 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                  <i data-lucide="message-circle-question" class="w-4 h-4 text-indigo-600"></i>
+                  <span>建議追問的蘇格拉底問題</span>
+                </h3>
+                <ul id="dissect-questions" class="space-y-2 text-xs text-slate-700">
+                  <!-- Rendered by JS -->
+                </ul>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
+              <button type="button" id="btn-save-analysis" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm">
+                <i data-lucide="bookmark-plus" class="w-4 h-4"></i><span>存至思辨筆記 (+15 XP)</span>
+              </button>
+              <button type="button" id="btn-copy-analysis" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="copy" class="w-4 h-4"></i><span>複製</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Analyses List -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="notebook-pen" class="w-4 h-4 text-indigo-600"></i>
+            <span>已儲存的拆解筆記</span>
+          </h3>
+          <span id="saved-count-badge" class="text-xs font-medium text-slate-500">0 筆</span>
+        </div>
+        <div id="saved-analyses-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 邏輯圖鑑 ==================== -->
+    <section id="tab-guide" class="tab-panel space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row gap-3 justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="guide-search-input" type="text" placeholder="搜尋謬誤、偏誤名稱或關鍵字（如：稻草人、倖存者、因果）..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="guide-cat-filters">
+          <button type="button" data-gcat="all" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">全部</button>
+          <button type="button" data-gcat="logic" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">邏輯謬誤</button>
+          <button type="button" data-gcat="bias" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">認知偏誤</button>
+          <button type="button" data-gcat="data" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">數據陷阱</button>
+          <button type="button" data-gcat="first_principles" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">第一性原理</button>
+          <button type="button" data-gcat="mastered" class="guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">已掌握</button>
+        </div>
+      </div>
+
+      <div id="guide-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 能力儀表板 ==================== -->
+    <section id="tab-stats" class="tab-panel space-y-5">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>目前等級</span>
+            <i data-lucide="award" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="stat-level" class="text-xl font-bold text-slate-900">Lv.1 觀察者</div>
+          <div id="stat-xp-sub" class="text-xs text-slate-500 mt-1">0 XP</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>實戰正確率</span>
+            <i data-lucide="target" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="stat-accuracy" class="text-xl font-bold text-slate-900">—</div>
+          <div id="stat-answered-sub" class="text-xs text-slate-500 mt-1">已完成 0 / 20 題</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>最高連勝</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div id="stat-best-streak" class="text-xl font-bold text-slate-900">0 連勝</div>
+          <div id="stat-cur-streak" class="text-xs text-slate-500 mt-1">目前連勝：0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>圖鑑掌握度</span>
+            <i data-lucide="book-check" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <div id="stat-mastered" class="text-xl font-bold text-slate-900">0 / 21</div>
+          <div id="stat-notes-sub" class="text-xs text-slate-500 mt-1">拆解筆記：0 筆</div>
+        </div>
+      </div>
+
+      <!-- Chart + Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-1">批判性思維五維能力圖</h3>
+          <p class="text-xs text-slate-500 mb-4">根據實戰答題、圖鑑掌握與論證拆解自動計算</p>
+          <div class="relative h-72 w-full">
+            <canvas id="radar-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between space-y-5">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 mb-4">各主題實戰表現</h3>
+            <div id="category-breakdown" class="space-y-4">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+            <p class="text-xs text-slate-500">所有進度自動儲存在瀏覽器本機。</p>
+            <button type="button" id="btn-open-reset" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors">
+              重置進度
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">確定要重置所有進度？</h3>
+          <p class="text-xs text-slate-500 mt-0.5">這將清除你的答題紀錄、XP、圖鑑標記與拆解筆記，無法復原。</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">取消</button>
+        <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors">確定重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // ==================== DATA BANK ====================
+    const SCENARIOS = [
+      {
+        id: 'q1',
+        category: 'logic',
+        categoryLabel: '邏輯謬誤',
+        difficulty: 'easy',
+        difficultyLabel: '初級',
+        context: '職場會議對話',
+        quote: '「你提議把每週例會從兩小時縮短成三十分鐘，難道你覺得團隊溝通完全不重要、大家各自為政就好嗎？」',
+        hint: '注意對方是否曲解了原本的提議，把它放大成一個更容易攻擊的極端版本。',
+        options: [
+          '稻草人謬誤（Straw Man）',
+          '滑坡謬誤（Slippery Slope）',
+          '人身攻擊（Ad Hominem）',
+          '循環論證（Circular Reasoning）'
+        ],
+        answerIndex: 0,
+        concept: '稻草人謬誤（Straw Man Fallacy）',
+        explanation: '原提議只是「提升會議效率、縮短冗長開會時間」，但反駁者將其扭曲為「反對團隊溝通、主張各自為政」，藉此攻擊一個不存在的極端立場。',
+        assumption: '假設「縮短會議時間」等同於「放棄溝通」。',
+        counterQuestion: '「我支持高效溝通，縮短時間是為了聚焦重點；我們可以針對如何提高會議效率討論，而不是假設我反對溝通。」'
+      },
+      {
+        id: 'q2',
+        category: 'data',
+        categoryLabel: '數據陷阱',
+        difficulty: 'easy',
+        difficultyLabel: '初級',
+        context: '社群創業貼文',
+        quote: '「你看那幾位世界級科技創辦人都是大學輟學後白手起家，可見花四年讀大學對創業根本是浪費時間！」',
+        hint: '想想看：我們只看到了誰？那些同樣輟學卻沒有出現在新聞上的人去哪裡了？',
+        options: [
+          '確認偏誤（Confirmation Bias）',
+          '倖存者偏差（Survivorship Bias）',
+          '錨定效應（Anchoring Effect）',
+          '基礎比率謬誤（Base Rate Fallacy）'
+        ],
+        answerIndex: 1,
+        concept: '倖存者偏差（Survivorship Bias）',
+        explanation: '媒體只會大幅報導極少數「輟學又成功」的傳奇人物，卻忽略了成千上萬同樣輟學但創業失敗、默默無聞的母體樣本，導致高估了輟學的成功機率。',
+        assumption: '假設少數高曝光的成功案例，能代表所有輟學者的平均結果。',
+        counterQuestion: '「除了這幾位名人之外，整體大學輟學者的創業成功率，跟畢業生相比究竟高還是低？」'
+      },
+      {
+        id: 'q3',
+        category: 'logic',
+        categoryLabel: '邏輯謬誤',
+        difficulty: 'easy',
+        difficultyLabel: '初級',
+        context: '公共政策辯論',
+        quote: '「如果你反對在全城每個路口強制加裝人臉辨識鏡頭，那就代表你不在乎市民的人身安全！」',
+        hint: '這句話把複雜的公共議題硬生生切成了只有兩種極端選擇。',
+        options: [
+          '訴諸權威（Appeal to Authority）',
+          '偽兩難推理（False Dilemma）',
+          '稻草人謬誤（Straw Man）',
+          '基本歸因謬誤（Fundamental Attribution Error）'
+        ],
+        answerIndex: 1,
+        concept: '偽兩難推理（False Dilemma / False Dichotomy）',
+        explanation: '將原本有多種折衷方案（如加強警力巡邏、改善照明、有限度監控與隱私保護機制）的議題，簡化成「支持全面人臉辨識」或「不在乎安全」的二選一。',
+        assumption: '假設除了全面人臉辨識之外，不存在任何其他提升治安的方法。',
+        counterQuestion: '「重視隱私與重視治安並不是非黑即白的對立，除了全面人臉辨識，還有哪些兼顧安全與隱私的方案？」'
+      },
+      {
+        id: 'q4',
+        category: 'bias',
+        categoryLabel: '認知偏誤',
+        difficulty: 'easy',
+        difficultyLabel: '初級',
+        context: '個人投資心態',
+        quote: '「這家公司連續三季虧損、核心業務衰退，股價已經跌了 45%。但我套牢這麼久、虧這麼多了，現在停損前面就全白費了，一定要抱到回本！」',
+        hint: '過去已經發生的虧損，是否應該影響你對「未來」資金配置的最佳判斷？',
+        options: [
+          '沉沒成本謬誤（Sunk Cost Fallacy）',
+          '達克效應（Dunning-Kruger Effect）',
+          '倖存者偏差（Survivorship Bias）',
+          '錨定效應（Anchoring Effect）'
+        ],
+        answerIndex: 0,
+        concept: '沉沒成本謬誤（Sunk Cost Fallacy）',
+        explanation: '因為不甘心承認已經投入的金錢與時間成本，而繼續把資源留在前景惡化的標的上，反而承擔更大的機會成本與後續虧損。',
+        assumption: '假設只要不賣出、繼續等待，過去的虧損就不算真正損失。',
+        counterQuestion: '「如果我現在手上拿的是等值現金，而不是這支股票，我還會選擇買進這家公司嗎？」'
+      },
+      {
+        id: 'q5',
+        category: 'data',
+        categoryLabel: '數據陷阱',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '財經與健康新聞',
+        quote: '「一項大型觀察研究發現，每天固定喝一杯紅酒的人，平均壽命比完全不喝酒的人多 3 年。這證明喝紅酒能有效延長壽命！」',
+        hint: '除了喝紅酒本身，每天有餘裕喝紅酒的族群，在收入、飲食與醫療資源上可能還有什麼共同點？',
+        options: [
+          '樣本過小（Small Sample Size）',
+          '循環論證（Circular Reasoning）',
+          '相關不等於因果（Correlation vs. Causation）',
+          '櫻桃採摘（Cherry Picking）'
+        ],
+        answerIndex: 2,
+        concept: '相關不等於因果（Correlation Does Not Imply Causation）',
+        explanation: '觀察性研究只顯示「喝紅酒」與「較長壽」同時出現，但背後可能存在混淆變項（例如社經地位較高、飲食均衡、定期健檢，或「不喝酒組」包含了因生病而被迫戒酒的人）。',
+        assumption: '假設兩個同時出現的統計現象之間，存在直接的單向因果關係。',
+        counterQuestion: '「這項研究有控制受試者的收入、運動習慣和原本的健康狀況嗎？還是只是統計相關性？」'
+      },
+      {
+        id: 'q6',
+        category: 'logic',
+        categoryLabel: '邏輯謬誤',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '企業管理討論',
+        quote: '「如果我們今年答應員工每週一天遠端工作，明年大家就會要求全面在家上班，接著團隊失去向心力，最後公司一定會失去競爭力而倒閉。」',
+        hint: '看看中間一連串的推論：每一步之間真的必然發生，還是省略了大量未經證明的跳躍？',
+        options: [
+          '偽兩難推理（False Dilemma）',
+          '滑坡謬誤（Slippery Slope）',
+          '訴諸情感（Appeal to Emotion）',
+          '人身攻擊（Ad Hominem）'
+        ],
+        answerIndex: 1,
+        concept: '滑坡謬誤（Slippery Slope）',
+        explanation: '在沒有證據證明連鎖反應必然發生的情況下，把一個溫和的起點（每週一天遠端）一路誇張推演到災難性結局（公司倒閉），藉此反對最初的提案。',
+        assumption: '假設一旦開放微小彈性，管理制度就會完全失控且無法設下界線。',
+        counterQuestion: '「每週一天遠端到公司倒閉之間有好幾個環節，哪一個環節有實際數據證明一定會發生？我們能否設立試行期與績效指標？」'
+      },
+      {
+        id: 'q7',
+        category: 'bias',
+        categoryLabel: '認知偏誤',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '消費購物決策',
+        quote: '「為了客觀決定要不要買這台高價旗艦手機，我特地去該品牌的鐵粉社團爬了 50 篇開箱文，大家一致狂推，所以我確定這台手機完全沒缺點！」',
+        hint: '他在蒐集資料的起點，就已經不自覺地過濾掉了反面聲音。',
+        options: [
+          '確認偏誤（Confirmation Bias）',
+          '沉沒成本謬誤（Sunk Cost Fallacy）',
+          '基本歸因謬誤（Fundamental Attribution Error）',
+          '滑坡謬誤（Slippery Slope）'
+        ],
+        answerIndex: 0,
+        concept: '確認偏誤（Confirmation Bias）',
+        explanation: '人們傾向只尋找、相信能支持自己既有偏好的資訊（到鐵粉社團找好評），而忽略或迴避反面證據（維修災情、長期使用缺點、競品對比）。',
+        assumption: '假設在高度同溫層中蒐集到的正面評價，能代表客觀全面的產品表現。',
+        counterQuestion: '「我是否刻意去搜尋過這款產品的『災情』、『退貨原因』或使用半年後的負評？」'
+      },
+      {
+        id: 'q8',
+        category: 'data',
+        categoryLabel: '數據陷阱',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '保養品廣告文案',
+        quote: '「全新極光精華液！臨床實測讓肌膚保水度激增 200%！（底部極小字註明：由 8 名自願者連續使用 7 天後自我評分，未設置安慰劑對照組）」',
+        hint: '仔細看底部小字的實驗設計：人數有多少？有沒有對照組？由誰評分？',
+        options: [
+          '基礎比率謬誤（Base Rate Fallacy）',
+          '樣本過小與缺乏對照組（Small Sample & No Control）',
+          '倖存者偏差（Survivorship Bias）',
+          '訴諸權威（Appeal to Authority）'
+        ],
+        answerIndex: 1,
+        concept: '樣本過小與缺乏對照組（Flawed Study Design）',
+        explanation: '僅 8 人的樣本極易受隨機誤差影響，且沒有「未擦產品或擦一般乳液」的對照組，加上採用主觀自我評分，根本無法證明效果來自精華液本身。',
+        assumption: '假設極小樣本的主觀感受等同於具統計顯著性的客觀療效。',
+        counterQuestion: '「受試者人數夠多嗎？有跟不含有效成分的對照組比較嗎？200% 是客觀儀器測量還是主觀填問卷？」'
+      },
+      {
+        id: 'q9',
+        category: 'logic',
+        categoryLabel: '邏輯謬誤',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '名人代言宣傳',
+        quote: '「這位得過諾貝爾物理學獎的大師都公開推薦這款抗衰老營養補充品，世界頂尖科學家都背書了，它的醫學效果絕對無庸置疑！」',
+        hint: '這位專家的頂尖成就，跟目前正在討論的領域是同一個專業嗎？',
+        options: [
+          '訴諸不當權威（Appeal to False Authority）',
+          '循環論證（Circular Reasoning）',
+          '確認偏誤（Confirmation Bias）',
+          '稻草人謬誤（Straw Man）'
+        ],
+        answerIndex: 0,
+        concept: '訴諸不當權威（Appeal to False / Irrelevant Authority）',
+        explanation: '物理學獎得主在物理領域是權威，但在臨床醫學與營養學領域並非專家。將某一領域的光環直接移植到無關領域，無法替代嚴謹的醫學實證。',
+        assumption: '假設在一個領域極具成就的人，在所有其他專業領域的判斷也同樣可靠。',
+        counterQuestion: '「這位專家在醫學或臨床營養學有研究背景嗎？這款產品本身有經過雙盲臨床試驗嗎？」'
+      },
+      {
+        id: 'q10',
+        category: 'data',
+        categoryLabel: '數據陷阱',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '醫療檢測判讀',
+        quote: '「某罕見疾病在人群中的盛行率只有 0.1%，一款快篩試劑的準確率高達 99%。小明做完篩檢呈陽性，他絕望地說：『我有 99% 的機率得了這個病！』」',
+        hint: '試算看看：10,000 人裡只有 10 人真的生病，但 9,990 個健康人裡有 1%（約 100 人）會出現偽陽性！',
+        options: [
+          '倖存者偏差（Survivorship Bias）',
+          '相關不等於因果（Correlation vs. Causation）',
+          '基礎比率謬誤（Base Rate Fallacy）',
+          '沉沒成本謬誤（Sunk Cost Fallacy）'
+        ],
+        answerIndex: 2,
+        concept: '基礎比率謬誤（Base Rate Fallacy）',
+        explanation: '忽略了疾病本身極低的盛行率（基礎比率）。在 10,000 人中，真陽性約 10 人，偽陽性卻高達約 100 人，因此陽性者真正患病的機率其實不到 10%，遠非 99%。',
+        assumption: '將「有病時篩出陽性的機率（99%）」直接等同於「篩出陽性時真的有病的機率」。',
+        counterQuestion: '「這種情況原本的發生率（基礎比率）有多低？在所有陽性結果裡，偽陽性佔了多少比例？」'
+      },
+      {
+        id: 'q11',
+        category: 'bias',
+        categoryLabel: '認知偏誤',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '團隊日常觀察',
+        quote: '「同事今天早會遲到十分鐘，一定是他毫無時間觀念、工作態度散漫；但我上週遲到，純粹是因為剛好塞車又遇上電梯維修，情有可原。」',
+        hint: '注意他解釋「別人犯錯」和「自己犯錯」時，採用的標準有什麼不同？',
+        options: [
+          '基本歸因謬誤（Fundamental Attribution Error）',
+          '錨定效應（Anchoring Effect）',
+          '確認偏誤（Confirmation Bias）',
+          '達克效應（Dunning-Kruger Effect）'
+        ],
+        answerIndex: 0,
+        concept: '基本歸因謬誤（Fundamental Attribution Error）',
+        explanation: '我們在評價他人失誤時，傾向過度歸咎於對方的「性格或能力缺陷」（內在歸因），卻忽略外在情境；評價自己時則剛好相反，優先歸因於外在環境。',
+        assumption: '假設對方的單一失誤必然反映其本質性格，而自己的失誤只是環境偶然。',
+        counterQuestion: '「如果我處在同事今天早上完全相同的情境下，有沒有可能也會遲到？我了解實際原因了嗎？」'
+      },
+      {
+        id: 'q12',
+        category: 'logic',
+        categoryLabel: '邏輯謬誤',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '投資書籍推薦',
+        quote: '「這本操盤秘笈裡的每一個預測都百分之百可靠，因為這本書的作者在第一章就明確寫道，這套系統是絕無失誤的真理！」',
+        hint: '用來證明結論的「理由」，其實只是換句話重複了「結論」本身。',
+        options: [
+          '偽兩難推理（False Dilemma）',
+          '循環論證（Circular Reasoning）',
+          '滑坡謬誤（Slippery Slope）',
+          '櫻桃採摘（Cherry Picking）'
+        ],
+        answerIndex: 1,
+        concept: '循環論證（Circular Reasoning / Begging the Question）',
+        explanation: '用「書中自稱絕無失誤」來證明「書中內容百分之百可靠」，前提與結論互相背書，完全缺乏獨立於書本之外的客觀外部驗證。',
+        assumption: '假設一個來源只要宣稱自己正確，該宣稱本身就能作為證據。',
+        counterQuestion: '「除了作者自己的宣稱之外，有沒有獨立的第三方長期績效紀錄可以驗證這套方法？」'
+      },
+      {
+        id: 'q13',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'forensics',
+        domainLabel: '刑案推論',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '刑案現場初判',
+        quote: '「兩名目擊者在昏暗巷口都指認嫌疑人穿著深色連帽衫，加上他五年前有竊盜前科，這幾乎已經鎖定他是兇手了，沒必要再耗時追查其他不在場證明與微量物證。」',
+        hint: '從刑案偵查的第一性原理思考：人的記憶與前科紀錄，能取代物理現場的可證偽證據嗎？',
+        options: [
+          '偵查隧道視野（Tunnel Vision）',
+          '滑坡謬誤（Slippery Slope）',
+          '錨定效應（Anchoring Effect）',
+          '沉沒成本謬誤（Sunk Cost Fallacy）'
+        ],
+        answerIndex: 0,
+        concept: '偵查隧道視野與過早閉合（Tunnel Vision & Premature Closure）',
+        explanation: '偵查人員一旦過早鎖定單一嫌疑人，就會傾向只蒐集符合有罪假設的資訊，忽略昏暗環境下目擊記憶極易失真，以及前科與本案之間並無必然物理因果。',
+        assumption: '假設「外貌吻合＋前科」足以排除其他嫌犯，不需主動尋找能推翻假設的反證。',
+        firstPrinciples: '回到刑案推論的第一性原理：記憶是重構而非錄影，唯有獨立且可證偽的物理軌跡（時間線、DNA、通聯與監視器交叉比對）才能建立必然連結；嚴謹偵查的核心是「嘗試證偽目前假設」，而非不斷佐證它。',
+        counterQuestion: '「如果嫌疑人其實是無辜的，目前現場有哪些物理證據能解釋他的不在場，或指向另一名潛在行為人？」'
+      },
+      {
+        id: 'q14',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'forensics',
+        domainLabel: '刑案推論',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '法庭法證數據解讀',
+        quote: '「現場採集到的微量 DNA 與被告完全吻合，而這組基因型在隨機人口中的巧合率只有百萬分之一！因此，被告無辜的機率只有百萬分之一！」',
+        hint: '把條件機率的順序拆開看：「如果無辜，剛好吻合的機率」跟「既然吻合了，他無辜的機率」是一回事嗎？',
+        options: [
+          '檢察官謬誤（Prosecutor\'s Fallacy）',
+          '稻草人謬誤（Straw Man）',
+          '基本歸因謬誤（Fundamental Attribution Error）',
+          '循環論證（Circular Reasoning）'
+        ],
+        answerIndex: 0,
+        concept: '檢察官謬誤（Prosecutor\'s Fallacy）',
+        explanation: '把「隨機巧合率 P(證據|無辜) = 1/1,000,000」錯誤等同於「被告無辜的機率 P(無辜|證據)」。若在一個 1,000 萬人口的城市盲搜資料庫，理論上會有約 10 名無辜者同樣符合這組 DNA。',
+        assumption: '假設隨機匹配機率等同於無罪機率，忽略了母體規模（事前機率）與實驗室汙染風險。',
+        firstPrinciples: '回到貝氏機率的第一性原理：證據只能「更新」事前機率，不能單獨決定事後機率。必須先問候選母體有多大，再結合獨立於 DNA 之外的物理證據（動機、時間、地點）共同推論。',
+        counterQuestion: '「這個百萬分之一的數據是『隨機巧合率』，在整個城市的潛在人口母體中，還有多少無辜者可能匹配？除 DNA 外還有哪些獨立證據？」'
+      },
+      {
+        id: 'q15',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'psych',
+        domainLabel: '犯罪心理',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '偵訊與微表情判讀',
+        quote: '「這名嫌疑人在偵訊室裡回答問題時眼神不斷閃躲、雙手抱胸而且額頭直冒汗，根據資深偵訊經驗，這明顯是心虛說謊的典型徵兆。」',
+        hint: '從人類神經生理學的底層機制來看：只有「說謊」才會讓人冒汗和眼神閃躲嗎？',
+        options: [
+          '奧賽羅錯誤（Othello Error）',
+          '偽兩難推理（False Dilemma）',
+          '倖存者偏差（Survivorship Bias）',
+          '訴諸權威（Appeal to Authority）'
+        ],
+        answerIndex: 0,
+        concept: '奧賽羅錯誤（Othello Error）',
+        explanation: '由心理學家保羅・艾克曼提出：誤把受訊者的「緊張、恐懼或防衛姿態」直接解讀為「說謊」。事實上，清白者在被高度懷疑、害怕不被相信時，同樣會出現強烈的焦慮反應。',
+        assumption: '假設說謊具有唯一且普適的肢體／生理特徵，且無辜者在偵訊壓力下應表現得完全鎮定。',
+        firstPrinciples: '從生理機制的第一性原理拆解：冒汗、心跳加速與迴避目光都源自「交感神經亢奮（壓力反應）」，而壓力可由恐懼、焦慮、創傷或說謊共同觸發。要識別謊言，應檢驗陳述內容的「時間軸一致性與細節可驗證性」，而非單憑肢體直覺。',
+        counterQuestion: '「這些緊張反應有沒有可能是因為他害怕被冤枉？我們能否透過比對他陳述中的具體時間點與客觀紀錄來驗證真偽？」'
+      },
+      {
+        id: 'q16',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'psych',
+        domainLabel: '犯罪心理',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '犯罪心理側寫評估',
+        quote: '「這起連環案件的兇手落網後回頭看，他從小內向、獨居又愛看懸疑推理劇，完全吻合孤狼型罪犯的心理畫像；以後社區只要看到這類特質的人就應該優先列管。」',
+        hint: '注意推論的方向是否被顛倒了：A 裡面很多 B，不代表 B 裡面很多 A。',
+        options: [
+          '事後諸葛與反向推論謬誤（Hindsight & Inverse Fallacy）',
+          '沉沒成本謬誤（Sunk Cost Fallacy）',
+          '人身攻擊（Ad Hominem）',
+          '櫻桃採摘（Cherry Picking）'
+        ],
+        answerIndex: 0,
+        concept: '事後諸葛與條件機率反轉（Hindsight Bias & Inverse Fallacy）',
+        explanation: '落網後把原本極為普遍的生活特徵（內向、獨居、愛看推理劇）事後串聯成「必然犯罪前兆」，並把「多數孤狼兇手獨居」錯誤反推為「獨居內向者高機率犯罪」。',
+        assumption: '假設犯罪者的常見背景特質，在一般人群中具有足夠高的區辨力（低偽陽性）。',
+        firstPrinciples: '回到行為預測的第一性原理：靜態人格標籤在母體中佔比極高，無法有效預測極低機率的暴力犯罪。真正具預測價值的是「動態行為升級軌跡」（如具體踩點、武器取得、邊界試探與針對性威脅）。',
+        counterQuestion: '「在整個社會裡，符合內向、獨居又愛看推理劇的人有幾十萬，其中實際犯罪的比例是多少？真正區分高風險的動態行為指標是什麼？」'
+      },
+      {
+        id: 'q17',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'negotiation',
+        domainLabel: '職場談判',
+        difficulty: 'easy',
+        difficultyLabel: '初級',
+        context: '薪資與福利談判',
+        quote: '「談薪水本來就是零和遊戲，公司多給我一塊錢，他們就虧一塊錢；既然 HR 說今年底薪預算已經封頂，我除了硬碰硬僵持到底，根本沒有其他談判空間。」',
+        hint: '把「底薪數字」拆解開來：你真正想獲得的總價值，跟公司能低成本提供的資源，真的只有底薪這一項嗎？',
+        options: [
+          '固定大餅偏誤（Fixed-Pie Bias）',
+          '稻草人謬誤（Straw Man）',
+          '基礎比率謬誤（Base Rate Fallacy）',
+          '達克效應（Dunning-Kruger Effect）'
+        ],
+        answerIndex: 0,
+        concept: '固定大餅偏誤（Fixed-Pie Bias）',
+        explanation: '誤以為談判桌上的利益是單一維度且總量固定的零和博弈，導致雙方在單一「立場」（底薪）上陷入死結，錯失創造雙贏交換的機會。',
+        assumption: '假設雙方在所有議題上的優先順序與成本結構完全相反，無法透過多議題組合擴大總價值。',
+        firstPrinciples: '回到談判的第一性原理——區分「立場（Position）」與「底層利益（Interest）」：公司受限於固定人事編制預算，但在簽約獎金、彈性遠端天數、績效加速調薪條款、進修補助或關鍵專案主導權上，往往能以更低的財務阻力換取對你極高的實際價值。',
+        counterQuestion: '「我理解固定底薪有編制上限，如果底薪維持在這個區間，我們能否討論簽約獎金、半年績效評估調薪機制或每週兩天遠端工作？」'
+      },
+      {
+        id: 'q18',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'negotiation',
+        domainLabel: '職場談判',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '跨部門專案排程談判',
+        quote: '「業務部主管一開會就把上線死線定在兩週後，還強調『這是大老闆的期待』；我們開發團隊為了展現配合度，現在只能順著他的數字，試著哀求延長到三週。」',
+        hint: '對方先拋出一個極端數字與權威標籤，如果你在他的數字附近討價還價，你就已經掉進了什麼陷阱？',
+        options: [
+          '惡意錨定與框架陷阱（Hostile Anchoring & Framing）',
+          '循環論證（Circular Reasoning）',
+          '倖存者偏差（Survivorship Bias）',
+          '奧賽羅錯誤（Othello Error）'
+        ],
+        answerIndex: 0,
+        concept: '惡意錨定與框架綁架（Hostile Anchoring & Framing）',
+        explanation: '對方透過極短工期（兩週）設立極端錨點，並用「大老闆期待」施加心理壓力，讓你在不合理的基準線上做微幅讓步（爭取三週），最後仍背負無法交付的風險。',
+        assumption: '假設對方的初始報價具備合理基準，且拒絕該時程就等同於不配合團隊目標。',
+        firstPrinciples: '回到第一性原理拆解專案的物理約束：「範圍（Scope）× 品質（Quality）× 時間（Time）× 資源（Resource）」是守恆的。不要在對方隨口定的錨點上討價還價，而是把任務拆成原子級工時模組，反問對方要砍掉哪個功能來換取兩週上線。',
+        counterQuestion: '「為了達成老闆最核心的商業目標，我們把功能拆成三個模組：如果要兩週上線，我們可以先上線核心模組 A；若三個都要完整交付且不犧牲穩定度，物理開發工時需要五週，你們傾向哪個方案？」'
+      },
+      {
+        id: 'q19',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'general',
+        domainLabel: '商業與系統',
+        difficulty: 'medium',
+        difficultyLabel: '中級',
+        context: '商業策略會議',
+        quote: '「這個產業前三大的龍頭企業過去二十年都靠線下經銷商與高昂抽成運作，既然巨頭都這樣做，我們身為資源有限的新創也必須照抄這套模式才不會出錯。」',
+        hint: '別人成功時的環境與條件，跟現在的你一樣嗎？這是在用「類比」還是用「底層原理」思考？',
+        options: [
+          '類比思維盲從（Reasoning by Analogy）',
+          '檢察官謬誤（Prosecutor\'s Fallacy）',
+          '基本歸因謬誤（Fundamental Attribution Error）',
+          '偽兩難推理（False Dilemma）'
+        ],
+        answerIndex: 0,
+        concept: '類比思維盲從（Reasoning by Analogy）',
+        explanation: '未經拆解就直接複製既有巨頭的做法，忽略了龍頭之所以維持線下經銷，可能是因為歷史包袱或既有利益綁定，而非在當前技術條件下最有效率的解方。',
+        assumption: '假設市場領導者目前的商業模式，就是唯一可行且最適合新進入者的最優解。',
+        firstPrinciples: '回到第一性原理：把商業模式拆回最底層的物理與經濟元素——產品的真實製造成本、資訊傳遞成本與用戶核心痛點。問自己：如果今天從零設計這個產業，不再受限於二十年前的通路條件，最高效的交付方式是什麼？',
+        counterQuestion: '「龍頭採用經銷模式是因為它真的最符合現代用戶需求，還是因為他們無法放棄既有的通路利益？如果我們直接從底層成本重構，能省下多少中間損耗？」'
+      },
+      {
+        id: 'q20',
+        category: 'first_principles',
+        categoryLabel: '第一性原理',
+        domain: 'negotiation',
+        domainLabel: '職場管理',
+        difficulty: 'hard',
+        difficultyLabel: '進階',
+        context: '團隊復盤會議',
+        quote: '「系統上線又出錯，肯定是工程師不夠細心！從下週起，只要出包就扣當月績效，並且規定每次發布前必須經過三層主管人工簽核，這樣就能徹底杜絕失誤。」',
+        hint: '把錯誤全部歸咎於「人不夠細心」並堆疊更多人工審核，真的解決了系統的底層缺陷嗎？',
+        options: [
+          '表象歸因與缺乏系統根因分析（Symptom-Treating Fallacy）',
+          '倖存者偏差（Survivorship Bias）',
+          '錨定效應（Anchoring Effect）',
+          '稻草人謬誤（Straw Man）'
+        ],
+        answerIndex: 0,
+        concept: '表象歸因與缺乏系統根因分析（Treating Symptoms vs. Root Cause）',
+        explanation: '將系統設計漏洞簡化為個人態度問題，並用懲罰與多層人工簽核來「看似加強控管」，結果不僅無法抓出隱藏 bug，反而會導致團隊隱瞞錯誤、拖慢修復速度。',
+        assumption: '假設人類只要受到嚴厲懲罰與多層人工檢查，就能達到零失誤。',
+        firstPrinciples: '回到系統工程的第一性原理：人類注意力具有生理極限，犯錯是必然的常數而非偶發道德缺陷。真正能杜絕同類錯誤的不是「要求大家更細心」，而是建立防呆機制（自動化測試、型別檢查、灰度發布與一鍵回滾），讓單點失誤無法演變成災難。',
+        counterQuestion: '「為什麼目前的流程允許一個人的手誤直接導致全站故障？如果換成任何人來操作都有可能按錯，我們該如何從自動化防呆機制消除這個單點風險？」'
+      }
+    ];
+
+    const GUIDE_ITEMS = [
+      { id: 'g1', category: 'logic', name: '稻草人謬誤', en: 'Straw Man', def: '曲解或誇大對方的論點成一個容易攻擊的極端版本，然後攻擊該版本。', example: '「你主張限制含糖飲料廣告，難道你想禁止人民享受美食嗎？」', counter: '「這不是我的原意，我的實際主張是……」' },
+      { id: 'g2', category: 'logic', name: '滑坡謬誤', en: 'Slippery Slope', def: '缺乏證據地宣稱某個小步驟必然引發一連串無法阻止的災難性後果。', example: '「今天允許遲到 5 分鐘，明天大家就不來上班，公司很快就會倒閉。」', counter: '「中間每一步的因果機率有多高？為何無法在中間設下界線？」' },
+      { id: 'g3', category: 'logic', name: '偽兩難推理', en: 'False Dilemma', def: '把存在多種可能性的複雜議題，強行簡化成只有兩種極端選項。', example: '「要嘛全力加班拼業績，要嘛就是對公司不忠誠。」', counter: '「除了這兩個極端選項，我們還有第三或第四種方案嗎？」' },
+      { id: 'g4', category: 'logic', name: '訴諸不當權威', en: 'Appeal to False Authority', def: '引用某位名人或非相關領域專家的意見，作為支持論點的決定性證據。', example: '「知名影星推薦這款基因檢測，一定非常準確。」', counter: '「這位人士在這個具體領域有專業資格與實證研究嗎？」' },
+      { id: 'g5', category: 'logic', name: '循環論證', en: 'Circular Reasoning', def: '把需要被證明的結論，直接拿來當作前提使用，缺乏外部證據。', example: '「他是值得信任的領導者，因為他說的每句話都是真的。」', counter: '「有沒有獨立於這個說法之外的客觀證據？」' },
+      { id: 'g6', category: 'logic', name: '人身攻擊', en: 'Ad Hominem', def: '不針對論點本身的邏輯與證據反駁，而是攻擊提出者的性格、動機或背景。', example: '「你連自己的財務都管不好，憑什麼評論總體經濟政策？」', counter: '「先不論我的背景，我剛才提出的這組數據與推論哪裡有誤？」' },
+      { id: 'g7', category: 'bias', name: '確認偏誤', en: 'Confirmation Bias', def: '傾向只搜尋、解讀並記住支持自己原有信念的資訊，忽略反面證據。', example: '看好某支股票時，只看多頭分析文章，把利空新聞當作雜訊。', counter: '「如果我是反方，我會提出哪三個最強的反駁證據？」' },
+      { id: 'g8', category: 'bias', name: '沉沒成本謬誤', en: 'Sunk Cost Fallacy', def: '因為捨不得已經付出且無法收回的時間、金錢或心力，而繼續錯誤的投入。', example: '明明電影很難看，但覺得票已經買了，硬是浪費兩小時看完。', counter: '「如果今天從零開始重新選擇，我還會做同樣的決定嗎？」' },
+      { id: 'g9', category: 'bias', name: '錨定效應', en: 'Anchoring Effect', def: '做決策或估價時，過度依賴最先接觸到的第一個數字（錨點）。', example: '商品原價標示 9,999 元特價 3,999 元，讓人覺得撿到大便宜。', counter: '「忘掉這個原價數字，這項物品本身的實際價值值多少錢？」' },
+      { id: 'g10', category: 'bias', name: '基本歸因謬誤', en: 'Fundamental Attribution Error', def: '解釋他人失誤時過度歸因於性格缺陷，解釋自己失誤時則歸因於環境。', example: '別人開車插隊是「沒公德心」，自己插隊是「趕時間不得已」。', counter: '「有哪些我沒看到的外在情境，可能導致了他的這個行為？」' },
+      { id: 'g11', category: 'bias', name: '達克效應', en: 'Dunning-Kruger Effect', def: '在某領域能力越欠缺的人，反而越容易高估自己的理解程度與判斷力。', example: '剛看兩支教學影片就認為自己已經精通複雜的期權交易。', counter: '「這個領域最容易出錯的盲點是什麼？我真的能解釋清楚嗎？」' },
+      { id: 'g12', category: 'data', name: '倖存者偏差', en: 'Survivorship Bias', def: '只看見通過篩選留存下來的成功者，忽略被淘汰的沉默多數。', example: '只看仍在市場存活的高績效基金，卻沒計入已清算下架的虧損基金。', counter: '「這份統計有沒有把失敗、退出或沒發聲的樣本算進去？」' },
+      { id: 'g13', category: 'data', name: '相關不等於因果', en: 'Correlation vs. Causation', def: '將兩個同時變化的統計現象，誤判為其中一個直接導致另一個。', example: '冰淇淋銷量上升時溺水人數也增加，推論吃冰淇淋導致溺水（其實都是因為夏天）。', counter: '「是否存在第三個隱藏因素同時影響這兩件事？」' },
+      { id: 'g14', category: 'data', name: '基礎比率謬誤', en: 'Base Rate Fallacy', def: '評估機率時過度聚焦於特定描述或檢測準確率，忽略事件原本的發生率。', example: '罕見病盛行率極低，即使 99% 準確的檢測呈陽性，偽陽性仍可能佔多數。', counter: '「這件事在整體母體中原本的發生機率（基礎比率）是多少？」' },
+      { id: 'g15', category: 'data', name: '櫻桃採摘', en: 'Cherry Picking', def: '刻意只挑選對自己論點有利的數據或時間區間，隱藏不利的整體趨勢。', example: '只截取過去 10 年裡表現最好的 3 個月來宣傳投資報酬率。', counter: '「如果把時間拉長或看完整樣本，結論還會成立嗎？」' },
+      { id: 'g16', category: 'first_principles', name: '第一性原理思維', en: 'First Principles Thinking', def: '拒絕盲目沿用慣例或類比，將問題一路拆解到最底層不可再分的物理、心理或制度事實，再從頭推導解方。', example: '不問「同行電池一組賣多少」，而是拆解鋰、鎳、鈷的原材料成本與組裝效率。', counter: '「這項限制是真的物理／法律鐵律，還是大家習以為常的假設？」' },
+      { id: 'g17', category: 'first_principles', name: '檢察官謬誤', en: 'Prosecutor\'s Fallacy', def: '在刑案法證推論中，將「無辜者隨機符合證據的機率」誤當成「被告無辜的機率」，忽略母體規模與事前機率。', example: 'DNA 隨機巧合率百萬分之一，不代表在千萬人口中被告無辜機率只有百萬分之一。', counter: '「這個機率是 P(證據|無辜) 還是 P(無辜|證據)？潛在人口母體有多大？」' },
+      { id: 'g18', category: 'first_principles', name: '奧賽羅錯誤', en: 'Othello Error', def: '在犯罪心理與偵訊中，把無辜者因恐懼、壓力或害怕被冤枉而產生的緊張生理反應，誤判為心虛說謊。', example: '嫌疑人冒汗、眼神閃躲就直接認定他在隱瞞罪行。', counter: '「這個生理反應是否也能由純粹的緊張或害怕被誤解所引發？」' },
+      { id: 'g19', category: 'first_principles', name: '偵查隧道視野', en: 'Tunnel Vision', def: '刑案推論中過早鎖定單一嫌疑人，從此只蒐集支持有罪的資訊，無意識過濾或合理化矛盾證據。', example: '認定前科犯是兇手後，把不符合其作案時間的監視器畫面當作「時間校準誤差」忽略。', counter: '「我們有沒有主動設計一個能『推翻』目前頭號嫌犯假設的檢驗？」' },
+      { id: 'g20', category: 'first_principles', name: '固定大餅偏誤', en: 'Fixed-Pie Bias', def: '在職場與商業談判中，誤以為雙方利益完全對立、總量固定，只會在單一價格或條件上硬碰硬。', example: '談薪水時只死咬底薪不放，忽略獎金、彈性工時與資源授權的交換空間。', counter: '「有沒有什麼東西對對方成本很低，但對我價值很高？」' },
+      { id: 'g21', category: 'first_principles', name: '立場 vs. 底層利益', en: 'Positions vs. Interests', def: '職場談判的第一性原理：表面喊出的要求是「立場」，背後真正想解決的焦慮、目標或約束才是「利益」。', example: '對方要求兩週上線（立場），背後的利益其實是「需要在月底董事會展示核心進度」。', counter: '「如果先不談你開出的這個具體條件，你背後最想解決的核心目標是什麼？」' }
+    ];
+
+    const RED_FLAGS = [
+      { id: 'emotion', label: '情緒煽動 / 恐嚇', penalty: 15, q: '拿掉令人焦慮或興奮的形容詞後，這段話還剩下哪些客觀事實？' },
+      { id: 'small_sample', label: '樣本過小 / 個案推全體', penalty: 18, q: '這個結論建立在多少樣本之上？少數案例能否代表整體趨勢？' },
+      { id: 'survivorship', label: '倖存者偏差', penalty: 18, q: '失敗或沒有發聲的沉默多數在哪裡？整體的真實成功率是多少？' },
+      { id: 'authority', label: '訴諸權威 / 名人光環', penalty: 12, q: '背書的人在這個領域有實證研究資格嗎？證據本身能否獨立成立？' },
+      { id: 'binary', label: '非黑即白 / 偽兩難', penalty: 14, q: '除了對方給的這兩個極端選項，還有哪些中間方案被忽略了？' },
+      { id: 'causation', label: '因果倒置 / 混淆變項', penalty: 16, q: '這兩件事真的是直接因果，還是同時受到第三個隱藏因素影響？' }
+    ];
+
+    const PRESETS = {
+      finance: {
+        claim: '這款 AI 量化跟單系統能讓一般上班族每月穩定獲利 15%，實現財務自由。',
+        evidence: '廣告頁展示了 6 位學員上個月的對帳單截圖，並強調創辦人曾任職華爾街。',
+        assumption: '假設過去一個月的單邊行情獲利能永久複製，且沒有展示虧損帳戶。',
+        alternative: '可能只是多頭市場的運氣、刻意挑選獲利帳戶展示，甚至是資金盤話術。',
+        evidenceLevel: 2,
+        redFlags: ['survivorship', 'small_sample', 'authority']
+      },
+      health: {
+        claim: '每天早上空腹喝一大杯檸檬鹽水，一週就能徹底排出體內毒素並根治慢性疲勞。',
+        evidence: '部落客分享自己與三位朋友試了一週後覺得精神變好，並引用某養生達人的貼文。',
+        assumption: '假設「毒素」可以靠特定飲品快速排出，且精神變好完全歸功於檸檬水。',
+        alternative: '可能只是早起多喝水改善了輕微脫水，加上心理安慰劑效應與作息調整。',
+        evidenceLevel: 1,
+        redFlags: ['small_sample', 'causation', 'authority']
+      },
+      work: {
+        claim: '準時下班的員工就是對團隊缺乏責任感，公司應該把加班時數列為升遷首要標準。',
+        evidence: '主管提到去年升遷的兩位經理幾乎每天都加班到晚上九點。',
+        assumption: '假設「工時越長」就必然等同於「產出價值越高」。',
+        alternative: '準時下班可能是工作效率高；長時間加班也可能是流程混亂或無效表演。',
+        firstPrinciple: '企業支付薪資買的是「可衡量的商業產出與問題解決能力」，而非「坐在辦公室的物理時數」。',
+        evidenceLevel: 2,
+        redFlags: ['binary', 'causation', 'emotion']
+      },
+      forensics: {
+        claim: '現場微量 DNA 與資料庫中某前科犯吻合（隨機巧合率百萬分之一），因此幾乎確定他就是本案兇手。',
+        evidence: '法證實驗室的比對報告，加上他三年前曾有財產犯罪紀錄。',
+        assumption: '假設隨機巧合率等同於無罪機率，且 DNA 必然是在犯案當下留下的。',
+        alternative: '在數百萬人口資料庫盲搜中可能出現巧合匹配，或存在次級轉移（間接接觸）與實驗室汙染。',
+        firstPrinciple: 'DNA 僅證明生物物質存在於現場，無法單獨證明「何時、如何」留下；必須透過貝氏邏輯結合獨立的時間線、不在場證明與物理軌跡交叉驗證。',
+        evidenceLevel: 3,
+        redFlags: ['causation', 'survivorship']
+      },
+      psych: {
+        claim: '嫌疑人在偵訊室被問到案發當晚行蹤時眼神閃躲、雙手抱胸且語速變慢，證明他一定在編造謊言。',
+        evidence: '偵訊員的現場主觀觀察與過往辦案直覺。',
+        assumption: '假設焦慮與防衛肢體語言是說謊的專屬訊號，無辜者不會出現類似表現。',
+        alternative: '嫌疑人可能因為身處高壓偵訊環境、害怕被冤枉，或正在努力回憶數天前的細節而產生認知負荷。',
+        firstPrinciple: '從神經生理學出發，冒汗與迴避目光反映的是「交感神經壓力」而非「欺騙意圖」；可靠驗證應聚焦於陳述細節的客觀可證偽性。',
+        evidenceLevel: 1,
+        redFlags: ['causation', 'authority']
+      },
+      negotiation: {
+        claim: '部門主管堅持新系統必須在兩週內全功能上線，否則就代表開發團隊缺乏執行力。',
+        evidence: '主管引用高層在月會上「希望能盡快看到成果」的一句話作為依據。',
+        assumption: '假設壓縮時間不會犧牲品質或功能範圍，且拒絕不合理死線等同於不配合。',
+        alternative: '高層真正需要的可能只是兩週後能看到核心功能 Demo，而非冒著系統崩潰風險全量上線。',
+        firstPrinciple: '拆解專案守恆定律（範圍×品質×時間×資源）並區分「立場」與「底層利益」：用最小可行核心模組滿足月底展示需求，其餘功能分階段交付。',
+        evidenceLevel: 1,
+        redFlags: ['binary', 'authority', 'emotion']
+      }
+    };
+
+    const CASE_TRAPS = [
+      '偵查隧道視野',
+      '檢察官謬誤',
+      '奧賽羅錯誤',
+      '事後諸葛偏誤',
+      '媒體框架效應',
+      '忽略物理約束'
+    ];
+
+    const BUILTIN_CASES = [
+      {
+        id: 'c1',
+        region: 'HK',
+        regionLabel: '香港',
+        year: '2015',
+        typeLabel: '已結案經典',
+        title: '西沙路私家車一氧化碳雙屍案（許金山案）',
+        clues: [
+          '2015 年 5 月 22 日，一輛黃色 Mini Cooper 停泊於香港西沙路巴士站旁，途人目擊母女兩人垂頭在車內，約 45 分鐘後見車輛仍在原位遂報警，送院後兩人證實不治。',
+          '法醫毒理檢驗顯示，兩名死者均死於高濃度一氧化碳中毒。',
+          '警方與機電專家全面檢驗涉事私家車，確認排氣系統與車體均無任何機械損壞，一氧化碳並非從車輛本身外洩。',
+          '警方在車內檢獲一個已經洩氣的灰色瑜伽球。'
+        ],
+        prompts: [
+          '在車輛本身沒有漏氣的前提下，無色無味的一氧化碳是如何進入密閉車廂的？',
+          '若有人主張該氣體是為了「居家除鼠」而準備，有哪些物理與時間軸線索可以檢驗真偽？'
+        ],
+        verdict: '案件一度懸而未決兩年，直至 2017 年警方拘捕女死者丈夫、時任中大醫學院麻醉科副教授許金山。調查揭露他利用專業背景取得高純度一氧化碳注入瑜伽球並置於車內，企圖製造意外假象。2018 年及 2025 年重審陪審團均一致裁定兩項謀殺罪成，判處終身監禁。',
+        firstPrinciples: {
+          psych: '高智商與專業光環催生「完美犯罪」的過度自信（認為無色無味氣體難以追查來源），加上婚外情與家庭利益衝突，使其將專業知識轉化為犯罪工具。',
+          physical: '物質守恆與排除法是破案核心：一氧化碳不可能憑空產生，當車輛機械漏氣被物理檢測徹底排除後，焦點必然鎖定「外部攜帶的氣體容器（洩氣瑜伽球）」與氣體採購軌跡。',
+          system: '實驗室危險氣體的領用、流向登記與非實驗用途監管若缺乏雙人核對與追蹤機制，極易成為專業人士濫用的漏洞。'
+        },
+        keyLesson: '別被「表面像意外」迷惑：當物理檢測排除了自然／機械原因，剩餘的異常物件（洩氣瑜伽球）就是推翻偽裝的關鍵支點。'
+      },
+      {
+        id: 'c2',
+        region: 'HK',
+        regionLabel: '香港',
+        year: '2013',
+        typeLabel: '已結案經典',
+        title: '大角咀雙親失蹤尋親案（周凱亮案）',
+        clues: [
+          '2013 年 3 月初，29 歲男子周凱亮報警稱六旬父母失蹤，隨即在 Facebook 開設「尋親」專頁，並多次接受傳媒訪問，鏡頭前神情平靜地表示「要做的都做了」。',
+          '警方翻查出入境紀錄，發現兩名長者並無任何離境紀錄，與其聲稱父母可能北上旅遊的說法不符。',
+          '進一步追查失蹤前最後聯絡與行程，線索集中指向大角咀海興大廈一處由周凱亮友人承租的單位。'
+        ],
+        prompts: [
+          '面對一名主動報案、高調受訪且情緒冷靜的報案人，偵查思維該如何避免被「表面態度」牽著走？',
+          '當口頭說法（父母北上）與客觀紀錄（無出入境資料）衝突時，下一步最應優先驗證什麼？'
+        ],
+        verdict: '警方追查與周凱亮在 WhatsApp 群組自爆後揭發真相：周凱亮誘騙父母到大角咀單位殺害，並與友人謝臻麒處理現場，事後刻意高調演戲誤導公眾。2015 年法庭裁定周凱亮謀殺罪成判終身監禁，次被告謝臻麒謀殺罪不成立（阻止合法埋葬罪判囚一年）。',
+        firstPrinciples: {
+          psych: '長期求學與職場受挫後，嫌犯產生極端外歸因偏誤，將人生失敗全數怪罪於原生家庭；高調尋親則反映其操控敘事與尋求掌控感的心理需求。',
+          physical: '客觀數位與行政軌跡（出入境紀錄、通聯紀錄、大廈進出紀錄）不會說謊，直接戳破了精心編造的「失蹤劇本」。',
+          system: '媒體在案情未明時放大單一當事人的鏡頭敘事，容易形成先入為主的同情框架；專業偵查必須將「情緒表現」與「客觀軌跡」徹底脫鉤。'
+        },
+        keyLesson: '奧賽羅錯誤的反面同樣致命：緊張不等於說謊，而高調求助、冷靜演戲也不等於清白，一切回歸客觀紀錄交叉驗證。'
+      },
+      {
+        id: 'c3',
+        region: 'HK',
+        regionLabel: '香港',
+        year: '1974',
+        typeLabel: '已結案經典',
+        title: '跑馬地電視機紙盒藏屍案（歐陽炳強案）',
+        clues: [
+          '1974 年 12 月 17 日早上，跑馬地街頭一個日立電視機包裝紙盒內發現 16 歲少女卞玉瑛遺體。',
+          '全案沒有目擊證人、紙盒上未採獲被告指紋，亦查無明顯預謀或金錢動機。',
+          '調查顯示死者生前曾前往附近安美飲品公司借用電話；法證檢驗在遺體與紙盒上採集到 269 條微細纖維，其中 7 條與兼職店員歐陽炳強的西裝纖維吻合。'
+        ],
+        prompts: [
+          '在完全缺乏人證與指紋的情況下，「269 條纖維中有 7 條吻合」能直接等同於毫無合理疑點嗎？',
+          '若站在辯方或獨立審查者的角度，你會對這套「環境證供鏈」提出哪兩個核心質疑？'
+        ],
+        verdict: '本案成為香港首宗沒有人證與表面動機、純憑環境證供與科學鑑證定罪的謀殺案。歐陽炳強於 1975 年被判罪成，始終否認直至 1997 年申請覆核時認罪，2002 年獲假釋出獄。辯方胡鴻烈大律師曾提出纖維比例、體力與現場轉移等十大疑點，至今仍是香港法證與司法思辨經典案例。',
+        firstPrinciples: {
+          psych: '當社會輿論迫切需要「破案交代」時，偵查與審判系統容易對新興科學技術產生過度信賴（光環效應），忽略單一環境線索的邊界限制。',
+          physical: '微物纖維檢驗必須考量「基礎比率（當時同款布料在市面有多普遍）」與「次級轉移（間接接觸殘留）」，單純比對吻合並不等於必然在作案當下接觸。',
+          system: '本案推動了司法界對「環境證供鏈」嚴謹度、證物保存鏈（Chain of Custody）與現代獨立覆核機制的長期反思。'
+        },
+        keyLesson: '科學鑑證不是黑箱魔杖：任何微物比對都必須追問母體普遍度、轉移途徑與排他性，才能判斷證據鏈是否真正閉合。'
+      },
+      {
+        id: 'c4',
+        region: 'TW',
+        regionLabel: '台灣',
+        year: '2013',
+        typeLabel: '已結案經典',
+        title: '八里媽媽嘴咖啡店雙屍案（謝依涵案）',
+        clues: [
+          '2013 年 2 月底至 3 月初，富商陳進福與副教授張翠萍夫婦先後陳屍於新北八里淡水河畔，兩人為河岸旁「媽媽嘴咖啡店」熟客。',
+          '女店長謝依涵落網初期在警詢中指稱，咖啡店負責人呂炳宏及兩名友人共同涉案。',
+          '檢警一度對呂炳宏等三人聲請羈押，各大媒體與名嘴隨即大篇幅推演「四人共謀集團」劇本。'
+        ],
+        prompts: [
+          '在只有單一嫌犯口供指控「有共犯」的情況下，為什麼檢警與媒體特別容易陷入偵查隧道視野？',
+          '要客觀驗證呂炳宏等人是否涉案，應該優先比對哪三項獨立於口供之外的物證？'
+        ],
+        verdict: '承辦檢察官回歸客觀證據，比對監視器畫面、金流提款紀錄、通聯與不在場證明後，證實呂炳宏等三人完全沒有涉案證據並予以不起訴還其清白；最終確認為謝依涵獨自下藥行兇並盜領財物，2017 年最高法院判處無期徒刑定讞。',
+        firstPrinciples: {
+          psych: '嫌犯在面對重罪時具強烈動機「拖人下水」以分散罪責或混淆偵查方向；旁觀者則容易因「單一弱女子難以獨力犯案」的刻板印象而輕信共犯說。',
+          physical: '監視器時間軸、ATM 提款影像與法醫毒物（安眠藥導致被害人喪失反抗力）的物理事實，徹底推翻了「必須多人合力才能制伏」的錯誤前提。',
+          system: '本案暴露了「偵查不公開」失守與未審先判對無辜者造成的毀滅性名譽傷害，事後亦遭監察院調查檢討。'
+        },
+        keyLesson: '口供是最脆弱的證據：當直覺認為「一個人不可能做到」時，別急著相信共犯說，先檢查是否有工具或藥物改變了物理條件。'
+      },
+      {
+        id: 'c5',
+        region: 'TW',
+        regionLabel: '台灣',
+        year: '2006',
+        typeLabel: '已結案經典',
+        title: '南迴鐵路連續破壞出軌案（李泰安案）',
+        clues: [
+          '2004 年 10 月至 2006 年 3 月間，台鐵南迴線屏東內獅車站附近偏僻路段接連發生鐵軌扣夾、魚尾鈑與電纜遭蓄意破壞事件，且多起發生於每月 21 日。',
+          '2006 年 3 月 17 日，96 次莒光號行經該路段翻覆，造成 1 死 2 傷；唯一死者為台鐵員工李雙全之妻。',
+          '台鐵先前雖已加強巡邏，但巡邏時段固定；現場極為偏僻，破壞手法顯示行為人精準掌握鐵路結構與列車班表。'
+        ],
+        prompts: [
+          '從「破壞部位（扣夾／魚尾鈑）」、「偏僻地點」與「避開固定巡邏」三個物理線索，可以反推出行為人具備哪些必要條件？',
+          '為什麼「增加巡邏次數」卻依然無法阻止 2006 年的翻覆事故？'
+        ],
+        verdict: '檢調結合鐵道專業破壞特徵、地緣關係、鉅額保險金動機與多年審理（李雙全於偵查初期輕生），最終最高法院於 2016 年維持更三審判決，依共同殺人罪判處李泰安有期徒刑 13 年定讞，並須賠償台鐵損失。',
+        firstPrinciples: {
+          psych: '高回報的保險理賠誘因加上先前多次破壞未被抓獲的「倖存者式僥倖心理」，使犯罪計畫逐步升級並對公共安全造成嚴重外溢風險。',
+          physical: '拆卸鐵軌扣夾與魚尾鈑需要特定工具、鐵道結構知識與精準的無車空窗期，大幅縮小了潛在行為人的能力集合。',
+          system: '安全防護的第一性原理是「不可預測性」：固定時間的例行巡邏在有心人眼中形同明牌，反而讓防守方陷入虛假安全感。'
+        },
+        keyLesson: '從物理門檻反推行為人條件（能力、工具、資訊權限），比漫無目的地猜測動機更能精準收斂假設範圍。'
+      },
+      {
+        id: 'c6',
+        region: 'TW',
+        regionLabel: '台灣',
+        year: '2013',
+        typeLabel: '已結案經典',
+        title: '嘉義水上匿名信尋獲案（陳佳富案）',
+        clues: [
+          '2013 年 3 月 15 日，新北三重「大同派出所」收到一封署名「好心人」的匿名信，精準指出失蹤女子「陳婉婷」部分遺體位於嘉義水上農會旁 200 公尺的公園公廁內。',
+          '警方查訪鄰居發現，死者多年前曾改名，鄰居平時都稱她舊名「阿慧」，幾乎沒有外人知道她叫「陳婉婷」。',
+          '外人更無從得知家屬當初是向三重哪一間派出所報案失蹤，卻能把信件精準寄達該派出所。'
+        ],
+        prompts: [
+          '這封原本想「誤導警方、撇清關係」的匿名信，反而洩露了哪三個致命的資訊不對稱破綻？',
+          '鎖定「極度熟識死者」的範圍後，下一步應調閱哪些客觀紀錄來鎖定嫌疑人？'
+        ],
+        verdict: '警方由匿名信的內部資訊迅速鎖定熟人範圍，調閱同住二哥陳佳富的住處巷口監視器（拍到提三大塑膠袋外出）、手機基地台從三重一路移動至嘉義水上的訊號、向任職店家請假借刀紀錄，以及替妹妹密集投保五家保險（總額 600 萬元）的異常金流，迅速破案，2015 年無期徒刑定讞。',
+        firstPrinciples: {
+          psych: '犯案者試圖透過「匿名舉報」主動掌控案件進度（讓遺體被發現以利後續申請死亡宣告領取保險金），卻忽略了「只有極少數人同時掌握全部細節」的資訊暴露風險。',
+          physical: '跨縣市移動在現代社會幾乎不可能不留痕跡：手機基地台定位、巷口監視器與郵戳／筆跡形成了無法偽造的物理時間軸。',
+          system: '短時間內向多家保險公司密集投保且與投保人經濟能力顯著不符，是壽險核保通報與反詐欺系統最關鍵的風險訊號。'
+        },
+        keyLesson: '分析任何線索時問自己：「這段訊息包含了哪些只有特定少數人才能同時知道的事實？」過度精準的線索往往直接指向核心關係人。'
+      },
+      {
+        id: 'c7',
+        region: 'HK',
+        regionLabel: '香港',
+        year: '1998',
+        typeLabel: '已結案經典',
+        title: '德福花園五屍符水命案（李育輝案）',
+        clues: [
+          '1998 年 7 月 23 日，警方於九龍灣德福花園一單位破門發現 5 名女性遺體，客廳留有願望字條狀似集體自殺。',
+          '毒理檢驗顯示 5 人均飲下混入劇毒氰化鈉（山埃）的液體身亡。',
+          '三名成年死者生前皆曾同步提取大額現金合共 130 萬港元，且同赴九龍城某風水壇祈福。'
+        ],
+        prompts: [
+          '現場留有字條看似集體自殺，哪些客觀事實直接與「自殺假設」產生根本矛盾？',
+          '劇毒工業化學品（氰化物）並非日常可得物品，這條物理線索該如何用來反推兇手來源？'
+        ],
+        verdict: '警方迅速排除集體自殺，鎖定自稱風水師的李育輝以作法為名誘導五人飲下劇毒符水並劫走 130 萬港元潛逃內地；後於內地落網，1999 年經廣東省高院終審判處死刑。',
+        firstPrinciples: {
+          psych: '嫌犯精準利用受害者對家庭與婚姻的焦慮與對「權威大師」的迷信心理，以儀式感逐步解除警覺完成謀財害命。',
+          physical: '大額現金同步消失、工業毒物來源與被害人並無輕生跡象，從物理與金流雙重推翻偽造的自殺現場。',
+          system: '電鍍廠等高致死劇毒化學品的流向管制鬆散，以及重大案件跨境司法互助與管轄安排，皆成為重要制度課題。'
+        },
+        keyLesson: '切勿被現場偽造的「表象劇本」誤導：同時檢視金流異常、毒物取得門檻與當事人生前行為是否一致。'
+      },
+      {
+        id: 'c8',
+        region: 'HK',
+        regionLabel: '香港',
+        year: '2016',
+        typeLabel: '已結案經典',
+        title: '荃灣工廈水泥藏屍案（DAN6 案）',
+        clues: [
+          '2016 年 3 月 28 歲男子張萬里失蹤，線索指向其最後前往荃灣灰窰角街 DAN6 工廈一單位追討債務。',
+          '警方 3 月 29 日破門發現單位傳出惡臭，屋內有一座自製水泥方塊藏有遺體。',
+          '租住該單位的三男一女已於案發後迅速出境潛逃台灣。'
+        ],
+        prompts: [
+          '在多名年輕共犯共同逃亡異地的情境下，為什麼這種共犯同盟極難長期維持？',
+          '企圖以混凝土封屍藏匿，在物理操作上會製造哪些難以掩飾的破綻？'
+        ],
+        verdict: '四名疑犯在台期間因內部猜忌瓦解，女疑犯何菱瑜主動向新北警方投案並轉作特赦證人，台警隨即以簽證逾期將其餘三人遣返香港；最終主犯曾祥欣謀殺罪成判終身監禁，另兩人誤殺罪成判囚 17 年。',
+        firstPrinciples: {
+          psych: '多人共犯結構在異地逃亡的資源匱乏與猜忌壓力下，極易觸發「囚徒困境」與滅口恐懼，導致最弱一環率先倒戈。',
+          physical: '混凝土方塊體積與重量遠超人力搬運極限、氣味滲漏且購買大量建材必留紀錄，物理約束直接戳破藏屍計畫。',
+          system: '嫌犯試圖利用港台缺乏正式引渡協議規避追捕，凸顯跨境執法情報交換與出入境預警機制的重要性。'
+        },
+        keyLesson: '評估多人犯案時，除了物理痕跡，還要從博弈論思考「囚徒困境」——秘密知道的人越多，內部崩解的機率呈指數上升。'
+      },
+      {
+        id: 'c9',
+        region: 'TW',
+        regionLabel: '台灣',
+        year: '2005',
+        typeLabel: '已結案經典',
+        title: '汐止殺警奪槍案（王柏忠、王柏英案）',
+        clues: [
+          '2005 年 4 月 10 日，兩名員警於汐止農會後門簽巡邏箱時遭兩名歹徒自後方持刀襲擊致 1 死 1 重傷，配槍與 12 發子彈遭奪。',
+          '案發現場偏僻且初期目擊線索極少，偵查一度陷入膠著。',
+          '案發 10 天後，附近一起火警現場灰燼中發現未燒盡的血衣與身分證殘角地址。'
+        ],
+        prompts: [
+          '歹徒選擇在員警簽巡邏箱的瞬間自後方偷襲，這反映出原巡邏制度存在哪個核心系統漏洞？',
+          '為什麼犯案者企圖「焚燒滅證」往往反而成為破案的物理突破口？'
+        ],
+        verdict: '警方循火警灰燼中未燒毀的身分證殘角鎖定因失業欠債、企圖奪槍搶銀行的王柏忠與王柏英兄弟；2009 年最高法院判處王柏英死刑、王柏忠無期徒刑定讞。',
+        firstPrinciples: {
+          psych: '長期失業與債務絕境催生極端賭博心理，將高風險暴力奪槍誤當作翻身捷徑。',
+          physical: '焚燒大量衣物難以完全灰化且極易引發異常火警吸引關注，滅證行為本身創造了新的物理線索。',
+          system: '事後警政署全面重寫巡邏 SOP：規定簽巡邏箱須背對牆壁、全程穿防彈背心並取消固定巡邏路線，從制度層面堵住可預測破口。'
+        },
+        keyLesson: '安全系統的第一性原理是消除「背對威脅」與「固定規律」兩個可被精準伏擊的結構性弱點。'
+      },
+      {
+        id: 'c10',
+        region: 'TW',
+        regionLabel: '台灣',
+        year: '1991',
+        typeLabel: '已結案經典',
+        title: '汐止吳銘漢夫婦命案（蘇建和案）',
+        clues: [
+          '1991 年台北縣汐止發生夫婦命案，現役軍人王文孝落網認罪並遭軍法迅速槍決。',
+          '警方後續指控蘇建和、劉秉郎、莊林勳三人共同犯案，主要依據為警詢自白，但命案現場未採獲三人任何指紋或物理跡證。',
+          '原始起訴書主張四人於狹小臥室內同時刀棍齊下，但法醫初檢並無棍棒造成的鈍器瘀傷。'
+        ],
+        prompts: [
+          '當「警詢自白」與「現場物理條件（房間面積、無三人跡證、無鈍器傷）」完全矛盾時，第一性原理要求我們優先相信哪一方？',
+          '為什麼在缺乏客觀物證下，偵審系統仍可能連續做出有罪判決？'
+        ],
+        verdict: '三人於 1995 年一度死刑定讞，後經多次非常上訴與再審，刑事鑑識專家李昌鈺博士以血跡噴濺與空間模型重建現場，證實狹小空間不可能容納多人行兇，法院亦認定自白涉刑求；2012 年再更三審無罪定讞。',
+        firstPrinciples: {
+          psych: '偵審初期陷入「有罪推定」與過度迷信「自白為證據之王」，產生嚴重的確認偏誤與隧道視野。',
+          physical: '空間幾何與血跡動力學重建是最硬的物理約束：臥室面積與傷口型態直接否決「四人刀棍齊下」的敘事。',
+          system: '本案深刻推動台灣刑事訴訟對違法取證排除、偵訊全程錄音錄影、科學鑑識獨立性與嚴格無罪推定的制度改革。'
+        },
+        keyLesson: '物理定律不會說謊，但人在高壓下會作出虛假自白：當口供與空間、傷口、物證衝突時，必須以客觀物理事實為最高準繩。'
+      },
+      {"id": "c11", "region": "HK", "regionLabel": "香港", "year": "1982", "typeLabel": "已結案經典", "title": "雨夜屠夫連環殺手案（林過雲案）", "clues": ["1982 年 2 至 7 月香港先後發生四名夜歸女子失蹤或棄屍案，部分受害者最後均搭乘夜班的士。", "警方長期苦無直接目擊線索，難以鎖定作案車輛與身分。", "同年 8 月，旺角沖印店分店因放大機故障調度意外洗出人體肢解照片，經理立即報警。"], "prompts": ["為什麼原本為林過雲沖洗四次照片的店員沒有報警，直到轉交分店才東窗事發？", "從第一性原理看，這起連環案最終暴露在哪一個犯案者無法完全控制的物理節點？"], "verdict": "沖印店職員原本輕信林過雲「在殮房兼職攝影師」的說詞並為其保密四次，第五次因放大機故障轉交旺角分店才曝光；林過雲落網後承認殺害四名女子，最終判處終身監禁。", "firstPrinciples": {"psych": "連環作案者在多次得手後產生掌控幻覺與留念癖，反覆沖洗照片滿足控制感，反而親手製造破口。", "physical": "彩色照片沖洗需仰賴外部暗房與分店機器調度，這是犯案者無法閉環控制的外部物理節點。", "system": "單一從業人員輕信「職業權威說詞」未作查核，凸顯異常影像通報與雙人覆核機制的重要。"}, "keyLesson": "不要因為對方給出一個聽起來「專業合理」的身分解釋就放棄查證——關鍵節點的獨立覆核往往能及時攔截危機。"},
+      {"id": "c12", "region": "HK", "regionLabel": "香港", "year": "1988", "typeLabel": "已結案經典", "title": "康怡花園烹夫無屍案（馬潔芝案）", "clues": ["1988 年 3 月底塑膠染料廠東主傅棠失蹤逾月，女兒報案稱母親馬潔芝曾提及已殺害父親。", "警方搜查單位並未尋獲完整遺體，僅發現屋內微量血跡與異常處理痕跡。", "精神科醫生檢驗發現馬潔芝留有一封聲稱「自己被丈夫殺害」的嚴重矛盾信件。"], "prompts": ["在找不到遺體的情況下，檢方如何判斷失蹤者已經遇害而非自行離家？", "當被告呈現明顯脫離現實的書信與妄想時，司法系統該如何界定刑事責任？"], "verdict": "本案為香港史上首宗找不到遺體而以謀殺起訴之案件；控辯雙方精神科專家均確認被告患嚴重精神分裂症，1988 年裁定誤殺罪成並無限期入住小欖精神病治療中心，1995 年獲釋。", "firstPrinciples": {"psych": "長期婚姻衝突與未受治療的精神妄想交互作用，使當事人失去現實檢驗能力。", "physical": "即使缺乏完整遺體，屋內血跡、長期無活動紀錄與家屬證詞仍可建立被害事實。", "system": "推動香港司法對「無屍起訴」證據標準及精神障礙被告受審能力評估的制度化。"}, "keyLesson": "區分「事實是否發生」與「行為人是否具完全責任能力」，是理性法律思辨與情緒公審的分界線。"},
+      {"id": "c13", "region": "HK", "regionLabel": "香港", "year": "1985", "typeLabel": "已結案經典", "title": "寶馬山英籍情侶雙屍案", "clues": ["1985 年 4 月 20 日兩名英籍中學生於北角賽西湖公園附近失蹤，翌日陳屍寶馬山配水庫荒地。", "案發地點偏僻且初期缺乏目擊者，偵查懸宕長達半年。", "半年後有線人在渡海小輪上偷聽到一名青年吹噓腳上球鞋屬遇害「鬼仔」所有並向警方舉報。"], "prompts": ["在多人參與的青少年重案中，為什麼「事後炫耀戰利品」是最常見的破案突破口？", "除了線人情報外，還需要哪些客觀物證才能將涉案五人定罪？"], "verdict": "警方循線人情報追查並比對球鞋、現場遺留物與體液證據，拘捕五名涉案童黨，未成年被告尹三龍認罪頂證同夥；三人改判終身監禁，兩名未成年犯經長期覆核後定出確切刑期。", "firstPrinciples": {"psych": "群體去個人化使青少年在同儕起鬨下暴力失控，事後的炫耀心理則徹底摧毀保密防線。", "physical": "留存並穿戴被害人隨身物品（球鞋）直接建立起嫌犯與命案現場的不可逆物理連結。", "system": "促使香港於主權移交前後檢討未成年重犯「等候發落」無確定刑期的法律制度。"}, "keyLesson": "多人犯案的保密成本隨人數指數上升，留存「戰利品」與口頭炫耀幾乎必然讓隱蔽罪行曝光。"},
+      {"id": "c14", "region": "HK", "regionLabel": "香港", "year": "1993", "typeLabel": "已結案經典", "title": "屯門色魔連環襲擊案（林國偉案）", "clues": ["1992 年 4 月至 1993 年 8 月屯門屋邨深夜接連發生多起針對獨行夜歸女性的尾隨襲擊與命案。", "警方加強屯門巡邏後，同類作案手法突然轉移至土瓜灣出現。", "1993 年 8 月一名受害者在遭侵犯後，嫌犯竟主動要求與其日後約會。"], "prompts": ["警方加強屯門巡邏後案件轉移至土瓜灣，這在犯罪地理分析上說明了什麼？", "連環作案者為何會做出「約會受害者」這種極高風險的反常決定？"], "verdict": "受害者機警報案並在警方嚴密保護下赴約，當場拘捕 22 歲嫌犯林國偉；DNA 與物證串聯 13 名受害者（其中 3 人遇害），判處終身監禁。", "firstPrinciples": {"psych": "反覆得手催生極度自大與幻想親密關係的扭曲心理，使其低估受害者報警的機率。", "physical": "犯罪地理轉移效應顯示高強度巡邏能壓縮熟悉主場，迫使嫌犯轉往陌生區域並露出破綻。", "system": "促使公共屋邨全面檢討深夜電梯大堂照明、盲點死角與閉路電視覆蓋率。"}, "keyLesson": "連環案件的時空分布與手法轉移本身就是重要情報，過度自信往往是連環作案者自我暴露的起點。"},
+      {"id": "c15", "region": "HK", "regionLabel": "香港", "year": "1999", "typeLabel": "已結案經典", "title": "尖沙咀加連威老道藏屍案（Hello Kitty 案）", "clues": ["1999 年 5 月一名 13 歲少女因長期惡夢向社工求助，披露一個月前尖沙咀唐樓內發生禁錮與虐待致死事件。", "警方到場僅於公仔內尋獲部分殘骸，其餘軀幹不知所蹤。", "涉案三名男子均否認有意殺人，辯稱僅為追債教訓。"], "prompts": ["在無法尋獲完整遺體、法醫難以判定確切死因的情況下，法律上為何可能影響「謀殺」與「誤殺」的認定？", "這起高度隱蔽的室內案件最終是如何突破封鎖曝光的？"], "verdict": "少女轉作污點證人指證，2000 年陪審團因無法確認確切致死原因裁定謀殺不成立，但誤殺、非法禁錮與阻止合法埋葬罪成，法官判處三人誤殺罪最高刑罰終身監禁。", "firstPrinciples": {"psych": "邊緣群體的權力支配與暴力升級，使最初數萬元債務演變成失控虐待。", "physical": "毀屍滅跡導致法醫無法證明直接致命傷，成為普通法下舉證「謀殺意圖」的技術障礙。", "system": "社工輔導與危機通報機制成為揭發隱蔽室內重案的關鍵社會防線。"}, "keyLesson": "理解「道德憤慨」與「法律構成要件的舉證責任」之差異，才能理性讀懂陪審團裁決背後的邏輯。"},
+      {"id": "c16", "region": "HK", "regionLabel": "香港", "year": "1989", "typeLabel": "已結案經典", "title": "沙田作壆坑村空姐溶屍案", "clues": ["1989 年 5 月國泰高級空姐黃紫君接獲電話外出後失蹤。", "兩日後沙田作壆坑新村一丁屋傳出強烈化學惡臭，鄰居察覺異常報警。", "警方於三樓浴室鐵箱內發現遭強酸腐蝕之殘骸，屋內住客為美籍華人黃大衛及其女友。"], "prompts": ["企圖在住宅內使用強酸化學品滅證，在物理與環境條件上為何極難成功？", "當兩名共同被告在重審中出現一方獨力攬責的翻供時，法庭應如何檢驗口供可信度？"], "verdict": "1990 年黃大衛與女友初審均被判謀殺罪成，但其後女友於重審獨力承擔並改判誤殺，黃大衛上訴得直獲撤銷謀殺罪；本案凸顯共犯翻供對審判結果的深遠影響。", "firstPrinciples": {"psych": "複雜情感操控與高度依附關係，使當事人在案發與審訊期間出現極端袒護與翻供行為。", "physical": "強酸腐蝕會產生劇烈揮發惡臭與化學殘留，在人口密集住宅區內 48 小時即引發鄰里警覺。", "system": "檢視共同被告翻供時，控方必須仰賴獨立物證而非單純口供來界定各自罪責。"}, "keyLesson": "化學與物理反應皆伴隨不可逆的副產物（氣味、熱能、殘留），越刻意的滅證手段往往越早暴露現場。"},
+      {"id": "c17", "region": "HK", "regionLabel": "香港", "year": "1997", "typeLabel": "已結案經典", "title": "秀茂坪童黨燒屍案", "clues": ["1997 年 5 月秀茂坪邨一名輕度智障清潔工因遭毆打入院求醫，意外揭發其住處曾發生集體圍毆事件。", "16 歲少年陸志偉因勸該清潔工報警而被 14 名同邨青少年視為「叛徒」。", "涉案者年齡僅 14 至 17 歲，事發公屋當時正處於待拆重建階段、多數鄰居已遷離。"], "prompts": ["為什麼 14 名平凡青少年聚在一起會演變成集體致命暴力，卻無人中途制止？", "公屋待拆重建期的環境變化，在犯罪機會理論上扮演了什麼角色？"], "verdict": "一名涉案少年轉為污點證人指證其餘同黨；1999 年高院裁定 6 名被告謀殺罪成（4 人判終身監禁），另多名被告傷人罪成，創下香港歷來最多未成年人同被判謀殺罪成紀錄。", "firstPrinciples": {"psych": "責任分散效應、同儕壓力與「懲罰叛徒」的扭曲忠誠觀，使多數旁觀者一步步跨越暴力底線。", "physical": "待拆重建樓宇住戶遷離導致社區自然監控（鄰里耳目）消失，提供了長時間封閉施暴的空間。", "system": "反映重建過渡期的社區治安真空，以及高風險青少年與弱勢智障人士支援網的斷裂。"}, "keyLesson": "環境監控消失加上群體責任分散，會急劇放大暴力升級風險——預防危機須從改善環境與早期介入著手。"},
+      {"id": "c18", "region": "HK", "regionLabel": "香港", "year": "1983", "typeLabel": "已結案經典", "title": "佳寧案核數師伊巴謙謀殺案", "clues": ["1983 年 7 月大埔蕉林發現一具身分不明男屍，頸纏浴袍腰帶。", "警方僅在其褲袋搜獲一枚馬來西亞硬幣，比對失蹤報告後確認為赴港查核裕民財務帳目的大馬核數師伊巴謙。", "當時香港上市公司佳寧集團正爆出巨額虛假地產交易與違規貸款危機。"], "prompts": ["面對一具無證件的棄屍，一枚外幣硬幣與酒店浴袍腰帶如何成為鎖定身分的關鍵？", "當查帳人員遇害時，為何不能把它當作孤立的搶劫案，而須追問「誰最受益（Cui Bono）」？"], "verdict": "警方拘捕大馬華人麥福祥並定罪；此命案直接引爆香港史上最大商業詐騙案「佳寧案」，廉署跨 8 國追查揭發陳松青等人的金融騙局，審訊歷時 281 天。", "firstPrinciples": {"psych": "龐大金融騙局瀕臨爆煲時，面對獨立審計人員查帳，背後利益鏈產生極端滅口動機。", "physical": "細微的跨境物品（馬來西亞硬幣）與失蹤通報交叉比對，迅速打通了命案與跨國金融黑幕的連結。", "system": "揭露跨國銀行放貸內控失靈與上市公司虛假關聯交易漏洞，促成後續金融合規改革。"}, "keyLesson": "分析異常事件時永遠要問「誰最受益」：把孤立命案放回資金與利益網絡，才能看見真正全貌。"},
+      {"id": "c19", "region": "HK", "regionLabel": "香港", "year": "2006", "typeLabel": "已結案經典", "title": "尖沙咀隧道槍擊案（徐步高案）", "clues": ["2006 年 3 月尖沙咀行人隧道發生槍戰，兩名巡警中槍一死一重傷，另一名休班警員徐步高當場身亡。", "彈道檢驗震驚全港：徐步高所持配槍竟是 2001 年荃灣殉職警員梁成恩被奪的失槍。", "該失槍亦與 2001 年麗城花園銀行劫殺案現場遺留的彈殼完全吻合。"], "prompts": ["為什麼長達五年都沒人懷疑這名休班警員？這反映了哪種「內部人盲點」？", "在這三起相隔五年的案件中，哪一項客觀物證成為無法辯駁的鐵證連結？"], "verdict": "死因庭歷時 36 天研訊，透過彈道鑑定、DNA、財務紀錄與心理剖繪，裁定徐步高涉 2001 至 2006 年間三宗槍擊命案並為合法被殺。", "firstPrinciples": {"psych": "專家分析其具強烈自我膨脹、升遷受挫怨懟與雙面人格傾向，刻意利用警務專業進行反偵查。", "physical": "槍管膛線與擊針印痕的物理唯一性，跨越五年將三起看似獨立的重案鐵證如山地串聯起來。", "system": "促使警隊檢討失槍追蹤、警員心理健康評估及單警巡邏風險管理機制。"}, "keyLesson": "不要被「職業角色」蒙蔽雙眼（角色刻板印象）：客觀彈道與微物證據才是跨越時間的唯一真理。"},
+      {"id": "c20", "region": "HK", "regionLabel": "香港", "year": "2018", "typeLabel": "已結案經典", "title": "港大副教授木箱藏屍案（張祺忠案）", "clues": ["2018 年 8 月港大副教授張祺忠陪同女兒報警指妻子失蹤。", "宿舍大廈監視器完全未拍到其妻自行離開宿舍，卻拍到張祺忠搬運一個自製大木箱前往校園辦公室。", "張祺忠平日在校內極具聲望、待人溫和，令外界最初難以置信。"], "prompts": ["「溫和受敬重的學者」形象為何容易干擾初步判斷？監視器呈現了什麼無法解釋的物理矛盾？", "為何本案初審判謀殺，2025 年重審卻改以誤殺罪判囚 7 年 4 個月？"], "verdict": "警方搜查其辦公室打開木箱揭發命案。2020 年初審裁定謀殺罪成判終身監禁；2024 年上訴得直發還重審，2025 年 11 月張祺忠基於減責神志失常承認誤殺罪，判囚 7 年 4 個月。", "firstPrinciples": {"psych": "長期受壓抑的家庭言語衝突與抑鬱狀態，使平時克制的人在臨界點瞬間情緒崩潰。", "physical": "監視器「只見木箱出、不見活人出」的進出守恆矛盾，直接推翻報案人的失蹤說法。", "system": "展現普通法體系中「謀殺意圖」與「減責神志失常」在精神醫學鑑定與陪審團指引上的嚴格區分。"}, "keyLesson": "警惕社會聲望帶來的「光環效應」：任何人物形象都敵不過「人員進出守恆」的客觀物理矛盾。"},
+      {"id": "c21", "region": "HK", "regionLabel": "香港", "year": "2011", "typeLabel": "已結案經典", "title": "淘大花園無屍命案（陳文深案）", "clues": ["2011 年 10 月已婚證券公司董事陳文深的四川情婦秦嘉儀突然失蹤，遺體至今未尋獲。", "大廈閉路電視顯示秦嘉儀 10 月 5 日返家後再無離開紀錄，隔日陳文深卻推著大型尼龍袋離開大廈。", "案發後陳文深曾用死者手機傳訊偽裝其仍在生，並迅速找人清空裝修該單位。"], "prompts": ["在「沒有屍體、沒有凶器、沒有目擊者」的條件下，這三項環境線索如何閉合推論？", "如果被告辯稱對方是「自己悄悄搬走」，哪一個客觀事實最難自圓其說？"], "verdict": "本案創下香港首宗「無屍體、無法證、無招認」純靠環境證供入罪謀殺的先例（2015 年判終身監禁）；其後陳文深於重審承認衝突失手，2023 年改判誤殺囚 9 年半。", "firstPrinciples": {"psych": "企圖以「找不到屍體就無法定罪」的僥倖心態掩蓋婚外情失控，並以偽造訊息拖延報案。", "physical": "閉路電視的「進而不出」紀錄、大件行李異常搬運與事後異常清空裝修，構成嚴密環境證供鏈。", "system": "確立無屍命案在普通法下「環境證供總體排他性」的檢控標準與重審救濟機制。"}, "keyLesson": "破除「沒有屍體就不能定罪」的單一證據迷思：當多條獨立環境線索指向唯一解釋時，依然具備強大證明力。"},
+      {"id": "c22", "region": "HK", "regionLabel": "香港", "year": "1961", "typeLabel": "已結案經典", "title": "香港三狼綁架撕票案", "clues": ["1959 至 1961 年間富商黃錫彬父子先後遭綁架，匪徒更寄出黃應求割下的耳朵勒索贖金。", "案件歷時兩年多未破，直至一名同夥鄧偉明於龍翔道遭三名主犯追殺，被香港警察救回。", "獲救後的鄧偉明隨即和盤托出綁架與埋屍淺水灣山坡的全過程。"], "prompts": ["為什麼運作長達兩年的綁架集團，最後不是被外力瓦解，而是毀於內部追殺？", "從制度設計角度看，控方為何願意給予涉案同夥減刑換取其出庭作證？"], "verdict": "警方依線報挖出骸骨並拘捕馬廣燦、李渭、倪秉堅三人；1962 年三人謀殺罪成被判繯首死刑，鄧偉明因舉報及轉作控方證人判處 15 年徒刑。", "firstPrinciples": {"psych": "犯罪集團在分贓不均與高度猜忌下企圖滅口同夥，反而把內部人徹底推向執法者陣營。", "physical": "跨年針對同一家族兩次作案並郵寄殘肢，留下高度一致的手法特徵與龐大共犯協調風險。", "system": "展現「污點證人減刑制度」在瓦解封閉型組織犯罪時的關鍵博弈槓桿。"}, "keyLesson": "犯罪組織內部的信任本質上是脆弱的：利益分配不均加上生存恐懼，必然觸發博弈論中的背叛均衡。"},
+      {"id": "c23", "region": "HK", "regionLabel": "香港", "year": "2002", "typeLabel": "已結案經典", "title": "中環陸羽茶室買兇槍殺案（林漢烈案）", "clues": ["2002 年 11 月 30 日富商林漢烈於中環陸羽茶室品茗時遭陌生槍手近距離連開兩槍射殺，槍手行兇後迅速離港。", "槍手與死者素未謀面、現場未劫財，顯然屬受僱買兇殺人。", "警方清查死者近期重大商業衝突，發現其曾因 2 億元債務申請清盤地產商楊家安的業務。"], "prompts": ["既然現場槍手與死者毫無交集，偵查該如何從零建立「槍手 → 中間人 → 幕後主謀」的證據鏈？", "為什麼多層外包買兇看似安全，實際上卻增加了暴露風險？"], "verdict": "粵港警方聯手追查跨境金流與中間人聯絡網，2007 年深圳中院裁定槍手楊文死刑，幕後主謀楊家安及兩名中間人判處無期徒刑。", "firstPrinciples": {"psych": "商業清盤危機引發極端報復，主謀企圖以多層外包（中間人、疊碼仔、異地殺手）切斷關聯。", "physical": "買兇必經「資金流＋指令鏈＋跨境交通」三條軌跡，外包層級越多反而製造越多可突破節點。", "system": "展現粵港澳跨境警務情報交換與司法協作在打擊跨境買兇案中的關鍵作用。"}, "keyLesson": "面對無個人動機的「陌生人行兇」，第一時間排除隨機搶劫後，就該順著「最大利益衝突者」與金流反查。"},
+      {"id": "c24", "region": "HK", "regionLabel": "香港", "year": "2008", "typeLabel": "已結案經典", "title": "深水埗王嘉梅失蹤命案（丁啟泰案）", "clues": ["2008 年 4 月底 17 歲少女王嘉梅失蹤，警方追查其手機最後通話紀錄鎖定深水埗一名男子丁啟泰。", "丁啟泰被捕認罪後，初稱自己「步行」從石硤尾街搬運遺骸至九龍城碼頭棄置。", "警方核對地圖發現，該路線中途必須經過禁止行人通行的行車隧道。"], "prompts": ["既然嫌犯已經認罪，警方為何還要逐句核對他「步行棄屍」這種看似次要的細節？", "這個地理矛盾如何體現第一性原理的物理檢驗精神？"], "verdict": "警方以地理物理矛盾戳破局部假口供，丁啟泰改口承認搭乘 6C 號巴士棄屍，警方並於案發套房採獲死者 DNA 與渠務管道證物；丁啟泰最終判處終身監禁。", "firstPrinciples": {"psych": "即使嫌犯已認罪，仍可能因記憶混亂或避重就輕編造局部假細節，不能照單全收。", "physical": "空間動線與交通限制（行人無法穿越行車隧道）是最直接的客觀檢驗尺規。", "system": "揭示青少年輟學、債務與網路援交高風險處境的社會安全網缺口。"}, "keyLesson": "哪怕對方已經「承認」，也絕不能放棄事實核查：用空間、時間與物理可行性逐一校驗每一條陳述。"},
+      {"id": "c25", "region": "HK", "regionLabel": "香港", "year": "2014", "typeLabel": "已結案經典", "title": "啟晴邨樂晴樓槍擊圍捕案（李德仁案）", "clues": ["2014 年 5 月 31 日啟晴邨樂晴樓 21 樓電梯大堂發生罕見槍殺案，居民廖啟忠中槍身亡。", "警方迅速透過大廈閉路電視鎖定同棟 10 樓獨居男子李德仁（有暴力案底與精神病紀錄）。", "翌日特警包圍 10 樓單位攻堅期間，多間電視台全程高空直播警員部署與遊繩位置。"], "prompts": ["在嚴格禁槍城市發生槍擊案後，傳媒即時直播特警攻堅畫面會造成什麼致命風險？", "面對高樓住宅內的持槍嫌犯，警方在「立即疏散居民」與「避免打草驚蛇」之間面臨什麼系統兩難？"], "verdict": "嫌犯開槍拒捕後於單位內吞槍身亡，現場檢獲兩支非法手槍與子彈；案後引發香港社會對傳媒直播執法戰術動向與公屋疏散標準的深刻檢討。", "firstPrinciples": {"psych": "長期生活挫敗、孤立獨居與過往對噪音極端敏感的暴力傾向，結合非法槍械演變成致命衝突。", "physical": "資訊即時外洩（室內嫌犯可直接從電視看到室外特警遊繩位置）直接改變攻防物理優勢。", "system": "促使各界反思重大突發事件中的新聞直播延遲自律、現場封鎖線劃設與高危精神個案追蹤。"}, "keyLesson": "高風險危機處理中，「資訊流向」本身就是戰術變量：未經延遲的即時轉播可能把己方部署直接交給對手。"},
+      {"id": "c26", "region": "HK", "regionLabel": "香港", "year": "2018", "typeLabel": "已結案經典", "title": "鰂魚涌公園遺產糾紛槍擊案（詹心桀案）", "clues": ["2018 年 6 月 26 日無案底亦無精神病紀錄的 44 歲女子詹心桀與四名姨舅於酒樓談判外婆遺產未果。", "眾人移步鰂魚涌公園後，詹突然掏出半自動手槍近距離射擊四名長輩致 2 死 2 傷。", "事後詹冷靜逃入商場，由熱心市民尾隨並聯同保安員截停。"], "prompts": ["如果辯方主張這是談判破裂下的「一時衝動」，哪一項物理事實最直接反駁了這個說法？", "本案如何打破「沒有前科與精神病史就屬於低暴力風險」的直覺假設？"], "verdict": "警方檢獲義大利製半自動手槍與剩餘子彈；案件揭示當事人以無牌保鑣身分私藏真槍，最終依謀殺及意圖射擊等罪定罪判處終身監禁。", "firstPrinciples": {"psych": "長期累積的家族遺產不公感在談判破裂瞬間觸發報復，但事前攜帶實彈武器顯示明確預謀。", "physical": "在禁槍地區攜帶上膛半自動手槍赴約，從物理準備度直接區分了「預謀」與「臨時起意」。", "system": "揭示無牌保鑣監管與非法槍械流入的隱蔽漏洞，以及家族財產糾紛早期法律調解的重要性。"}, "keyLesson": "判斷行為是否預謀，別只聽當事人宣稱「一時激動」，要看他在衝突發生前就準備了哪些物理工具。"},
+      {"id": "c27", "region": "HK", "regionLabel": "香港", "year": "1984", "typeLabel": "已結案經典", "title": "伊利莎伯大廈花槽藏雙屍懸案", "clues": ["1984 年 3 月 31 日銅鑼灣伊利莎伯大廈 26 樓住客發現隔壁單位花槽滲出血水並發出惡臭而報警。", "警方鑿開水泥花槽起出兩具男屍，證實為新加坡金商少東兄弟謝順發、謝順成。", "兩兄弟赴港處理跨國黃金投資鉅額債務糾紛後失蹤，涉案主謀疑已潛逃海外。"], "prompts": ["為什麼這起物證明確、動機清晰的案件，歷經數十年卻依然成為未破懸案？", "在資訊高度殘缺的懸案分析中，我們該如何避免掉進陰謀論或過度腦補？"], "verdict": "雖確認死者身分與跨境商業糾紛背景，但因關鍵涉案人潛逃境外、當時跨國司法互助與影像追蹤極度有限，本案至今仍為香港著名未破懸案。", "firstPrinciples": {"psych": "跨國龐氏騙局與鉅額黑金債務在談判破裂後，極易演變成跨境滅口。", "physical": "高層豪宅花槽滲水與異味迅速暴露現場，但跨國邊界切斷了後續追蹤的物理與數位鏈條。", "system": "凸顯 1980 年代跨國金融詐欺監管與境外逃犯司法互助機制的歷史缺口。"}, "keyLesson": "批判性思維也包含「承認證據邊界」：在缺乏跨境實證的懸案裡，嚴格區分已知事實與坊間推測。"},
+      {"id": "c28", "region": "HK", "regionLabel": "香港", "year": "2002", "typeLabel": "已結案經典", "title": "元朗白沙村女童失蹤命案（唐永強案）", "clues": ["2002 年 12 月元朗區兩週內先後有兩名 10 至 11 歲女童在商場或返家途中遭陌生男子搭訕後失蹤。", "12 月 20 日白沙村一村屋發生男子挾持三名親生幼童並引爆石油氣事件。", "警消破門救人後，於屋內床底與雜物下意外揭發兩名失蹤女童遺體。"], "prompts": ["在兩起女童失蹤案之間，哪幾個時空與行為特徵已強烈暗示屬同一區域性高危行為人？", "從社區安全第一性原理來看，如何在第一起失蹤後更快壓縮潛在風險？"], "verdict": "嫌犯唐永強因不滿妻子外遇，深信扭曲邪術迷信而對無辜兒童下手並企圖與子女同歸於盡；2004 年裁定兩項謀殺及企圖謀殺罪成，判處兩次終身監禁。", "firstPrinciples": {"psych": "親密關係破裂引發的極端報復欲與非理性迷信妄想結合，轉嫁為針對最弱勢兒童的傷害。", "physical": "兩起失蹤案時間相近、地理高度聚類（元朗）且均為搭訕誘拐，呈現高度一致的行為模式。", "system": "凸顯兒童防誘拐教育、社區快速協尋預警及高危家庭暴力個案介入機制的重要性。"}, "keyLesson": "短時間、同區域、同族群的失蹤事件絕不能當作巧合孤立處理——時空聚類是最關鍵的早期風險紅旗。"},
+      {"id": "c29", "region": "HK", "regionLabel": "香港", "year": "2014", "typeLabel": "已結案經典", "title": "灣仔豪宅雙屍案（Rurik Jutting 案）", "clues": ["2014 年 11 月 1 日凌晨，居於灣仔嘉薈軒高層單位的英籍投行前高管自行報警要求警員到場。", "警方入屋後發現兩名印尼籍女子遇害，其中一人藏於露台行李箱內。", "被告於審訊中辯稱因長期吸毒與人格障礙導致神志失常，否認謀殺罪。"], "prompts": ["當被告以「吸毒導致失去自控能力」作為抗辯時，檢方可以透過哪些客觀紀錄檢驗他當時的認知狀態？", "本案揭露了外籍弱勢移工在陌生高消費環境中面臨什麼結構性風險？"], "verdict": "檢方呈堂被告手機內自行錄製的影片與冷靜計畫紀錄，證明其犯案時具備高度控制力與預謀；2016 年陪審團一致裁定兩項謀殺罪成，判處終身監禁。", "firstPrinciples": {"psych": "高薪精英光環下的權力剝削、藥物濫用與反社會控制欲，徹底打破社會地位與品格掛鉤的迷思。", "physical": "自拍數位影像紀錄成為最直接的客觀反證，瓦解「神志不清、失去自控」的辯護主張。", "system": "反映外籍弱勢移工在孤立環境中的人身安全脆弱性與求助障礙。"}, "keyLesson": "檢驗「失去自控」的主張時，看他在案發前後是否展現了連貫的計畫、清理與邏輯表達能力。"},
+      {"id": "c30", "region": "HK", "regionLabel": "香港", "year": "1975", "typeLabel": "已結案經典", "title": "牛頭角下邨灶底藏屍案（黃坤泰案）", "clues": ["1975 年 8 月牛頭角下邨第 9 座一名 55 歲獨居戶主李亞來突然失蹤。", "單位隨後由一名 23 歲青年黃坤泰入住，鄰居察覺屋內灶台曾被重新以水泥封砌並傳出異味。", "警方調查雙方背景，發現兩人曾就「黑市公屋單位私下轉讓」爆發金錢爭執。"], "prompts": ["為什麼地下非法交易（如黑市公屋頂讓）的糾紛，比合法市場更容易演變成致命暴力？", "在密集公屋環境裡，「異常修繕＋突換住客」構成了什麼邏輯訊號？"], "verdict": "警方鑿開單位內重新砌築的灶底發現戶主遺體，證實黃坤泰因公屋黑市轉讓糾紛以鐵鎚擊斃戶主後封屍灶底企圖霸佔單位，最終落網定罪。", "firstPrinciples": {"psych": "非法地下交易無法透過法律途徑維權，當利益衝突升級時，當事人更容易訴諸極端私力暴力。", "physical": "密集鄰里中突兀的新砌水泥與異味極易露出破綻，異常工程改動是室內藏屍的典型訊號。", "system": "揭示 1970 年代公屋黑市頂讓監管缺失，促使當局加強戶籍核查與打擊濫用公屋。"}, "keyLesson": "沒有法律保障的灰色交易市場必然伴隨高暴力外溢風險，而物理環境的突兀變動往往藏著真相。"},
+      {"id": "c31", "region": "TW", "regionLabel": "台灣", "year": "1997", "typeLabel": "已結案經典", "title": "白曉燕擄人勒贖撕票案（陳進興案）", "clues": ["1997 年 4 月 14 日高中生白曉燕上學途中遭綁架，歹徒要求 500 萬美元舊鈔贖金並寄出傷殘指節與照片。", "歹徒使用盜拷行動電話（「王八機」）頻繁更換交款地點，令警方難以定位。", "案發初期媒體未遵守人質安全自律，大舉守候白宅並追蹤採訪，引發嚴重爭議。"], "prompts": ["媒體在綁架人質尚未獲救前大舉追蹤曝光，如何直接改變綁匪的心理與風險計算？", "歹徒利用「王八機」規避追蹤，促使電信與警政制度做出哪些根本改革？"], "verdict": "林春生與高天民先後在圍捕槍戰中身亡，陳進興於挾持南非武官後投降，1999 年伏法；本案震動台灣社會，深刻推動新聞倫理自律、電信實名防盜拷及刑事政策改革。", "firstPrinciples": {"psych": "綁匪在媒體高度曝光下意識到已無退路，陷入「沉沒成本與破罐破摔」心理，大幅提高撕票與連環犯案風險。", "physical": "早期類比行動電話易遭盜拷導致通訊追蹤失效，成為警方無法即時鎖定歹徒的技術瓶頸。", "system": "促成台灣檢討重大綁架案「媒體自律延遲報導」共識、電信防盜拷升級與警政應變體系改革。"}, "keyLesson": "人質危機的第一性原理是「資訊管控」：在生命尚未脫險前，過度即時曝光只會把歹徒逼向極端。"},
+      {"id": "c32", "region": "TW", "regionLabel": "台灣", "year": "1996", "typeLabel": "已結案經典", "title": "桃園縣長劉邦友官邸血案", "clues": ["1996 年 11 月 21 日早晨，兩名身著雨衣的歹徒闖入桃園縣長官邸，於警衛室行刑式槍擊 9 人致 8 死 1 重傷。", "鑑識人員趕抵時，犯罪現場已因急救搶救而高度混亂，且部分初期到場警員採樣未戴手套導致跡證遭破壞。", "唯一倖存者腦部重創失憶，另一名曾遭挾持的目擊者則因受創難以穩定作證，全案成為重大懸案。"], "prompts": ["在黃金第一小時內，「救人」與「保全現場微物跡證」衝突時，缺乏標準封鎖SOP會造成什麼不可逆後果？", "為什麼目擊者提到嫌犯互稱「老三」這類口頭線索，警方必須警惕可能是刻意誤導？"], "verdict": "因第一現場微物跡證嚴重受損、關鍵倖存者失憶及缺乏直接指向真兇的物理證據，本案歷經數十年偵辦至今仍未破案，成為台灣治安史最著名懸案之一。", "firstPrinciples": {"psych": "重大現場中，未經專業訓練人員容易在混亂壓力下忽略採證規範，而犯案者也可能刻意說出假代號誤導方向。", "physical": "微物跡證（指紋、鞋印、彈殼位置）一旦遭踩踏或未戴手套汙染便永久不可逆，後續再多人力也難以補救。", "system": "深刻推動台灣警政建立嚴格的「第一現場三層封鎖與鑑識人員優先進場」標準作業程序。"}, "keyLesson": "刑案偵查的上限取決於「第一現場的保存品質」：源頭資料一旦受汙染，後續推論再精密也難以還原真相。"},
+      {"id": "c33", "region": "TW", "regionLabel": "台灣", "year": "1996", "typeLabel": "已結案經典", "title": "彭婉如高雄失蹤命案", "clues": ["1996 年底婦女運動領袖彭婉如於高雄飯店外搭車後失蹤，隨後陳屍鳥松區空地，現場僅留不完整血掌紋與菸蒂，比對指紋庫無吻合。", "專案小組透過店家監視器經兩道玻璃折射的模糊影像，送往美國解析出車款為舊型福特天王星計程車且車牌首字為 Y。", "數月後拼湊出可能車牌，卻發現該車為案前失竊贓車，且案後 3 天已自撞高屏大橋報廢、駕駛遺體亦已火化。"], "prompts": ["當關鍵物證（涉案車輛與疑似駕駛）在鎖定前已被報廢火化，偵查思維為何必須保持克制而非強行結案？", "這起未破懸案如何在制度層面徹底改變了台灣的夜間公共安全？"], "verdict": "因贓車報廢與關鍵生物跡證無法再比對，本案至今仍為懸案；但事件強烈震撼社會，直接催生台灣「女權日」、計程車執業登記與防身通報等婦女安全制度改革。", "firstPrinciples": {"psych": "面對高度關注的懸案，社會與偵查端都承受「必須給出一個兇手」的巨大壓力，極易誘發牽強歸罪。", "physical": "影像解析與資料庫比對存在時代技術極限，且物證隨時間滅失（車輛報廢、遺體火化）將永久切斷驗證鏈。", "system": "促成計程車司機前科查核、車內執業登記證透明化及夜間公眾交通防禦制度的全面立法。"}, "keyLesson": "面對無法補全的物證斷鏈，誠實承認「證據不足」遠比製造冤案更符合科學與正義的第一性原理。"},
+      {"id": "c34", "region": "TW", "regionLabel": "台灣", "year": "1990", "typeLabel": "已結案經典", "title": "日本女大生井口真理子命案（劉學強案）", "clues": ["1990 年 4 月日本女大學生井口真理子獨自赴台自助旅行，於台南由熱心李姓計程車司機陪同觀光後，4 月 7 日搭火車抵達高雄車站旋即失蹤。", "由於李姓司機是失蹤前最後已知接觸者，初期被列為頭號重要關係人。", "但警方逐一查證李姓司機的時間線與行蹤後，確認其說詞完全吻合且有明確不在場紀錄。"], "prompts": ["若警方陷入「最後接觸者必然是兇手」的隧道視野，會導致什麼後果？", "排除李姓司機後，為何後續線報與物證查證能扭轉整起案件？"], "verdict": "警方理性排除李姓司機嫌疑後，持續追查高雄端行蹤與線報，最終於 1991 年鎖定高雄計程車司機劉學強（於小港住處以十字弓行兇並棄屍台南），判處無期徒刑定讞。", "firstPrinciples": {"psych": "「最後目擊／接觸者」最容易成為偵查錨點，唯有嚴格驗證不在場證明才能及時跳出錯誤假設。", "physical": "跨縣市火車票根、明信片郵戳與車站剪票時間，客觀切分了台南段與高雄段的責任邊界。", "system": "重創當時觀光形象後，促使台灣加速強化計程車管理與跨縣市重大失蹤協尋機制。"}, "keyLesson": "「最後一個見到被害人的人」只是調查起點而非結論——客觀時間軸一旦證明清白，就必須果斷轉向。"},
+      {"id": "c35", "region": "TW", "regionLabel": "台灣", "year": "1996", "typeLabel": "已結案經典", "title": "空軍作戰司令部女童命案（江國慶冤殺案）", "clues": ["1996 年 9 月空軍作戰司令部營區內 5 歲女童遇害，軍方由不具司法警察身分的「反情報隊」違法主導偵辦。", "專案小組在龐大限期破案壓力下，對 21 歲義務役士兵江國慶實施非法刑求逼供取得自白。", "關鍵現場衛生紙上的生物跡證未經嚴謹排除，江國慶竟於 1997 年 8 月迅速遭軍法槍決。"], "prompts": ["當「限期破案的績效壓力」遇上「缺乏外部監督的封閉軍法系統」，會如何系統性地製造冤案？", "為什麼現代刑事鑑識強調「DNA 排除優先於自白」？"], "verdict": "監察院與檢方重啟調查並進行現代 DNA 鑑定，徹底排除江國慶涉案；2011 年軍事法院再審改判無罪平反，國家賠償逾億元，成為台灣人權與軍法改革重要轉折點。", "firstPrinciples": {"psych": "權威壓迫與「必須盡快交差」的組織偏誤，使偵辦人員以刑求製造符合預設立場的虛假自白。", "physical": "客觀 DNA 分子證據具備絕對排他性，直接推翻了建立在肉體折磨上的所有筆錄。", "system": "深刻暴露封閉軍事審判缺乏獨立檢辯監督的致命缺陷，直接推動後續平時軍法回歸普通司法體系。"}, "keyLesson": "沒有外部制衡的權力加上限期破案壓力，是製造冤案的溫床——任何未經物理證據佐證的自白都必須高度懷疑。"},
+      {"id": "c36", "region": "TW", "regionLabel": "台灣", "year": "2002", "typeLabel": "已結案經典", "title": "豐原十三姨 KTV 槍擊案（鄭性澤無罪平反案）", "clues": ["2002 年 1 月台中豐原 KTV 包廂爆發警匪槍戰，滋事者羅武雄與率先衝入的員警蘇憲丕雙雙身亡。", "同包廂的鄭性澤小腿中彈骨折，警方指控他拖著斷腿跨過桌面補槍射殺員警，鄭一度遭判死刑定讞。", "然而鄭性澤所持槍枝並無擊發反應、雙手亦無火藥殘留，且現場槍枝擺放位置曾遭移動、彈道與射擊角度始終未合理交代。"], "prompts": ["當法院的有罪劇本需要假設「小腿骨折的人在數秒槍戰中移動補槍，且手上完全沒火藥反應」，這違反了哪條第一性原理？", "為什麼現場槍枝位置遭破壞會對真實彈道重建造成致命影響？"], "verdict": "經監察院調查與檢辯聲請再審，透過嚴謹法醫傷口方向、連發時間軸與火藥彈道物理重建，證實極可能是羅武雄於瞬間擊斃員警；2017 年台中高分院再審改判鄭性澤無罪確定。", "firstPrinciples": {"psych": "殉職同袍激起的強烈情緒與確認偏誤，使初期偵審不斷修改劇本來硬套「唯一生還嫌犯開槍」的結論。", "physical": "無擊發反應、無火藥殘留、小腿骨折的行動力限制與子彈射入角度，構成無法逾越的物理邊界。", "system": "成為台灣首宗由檢察官主動為死刑定讞被告聲請再審並獲無罪平反的指標性案例。"}, "keyLesson": "當一個推論必須不斷「修改劇本」才能勉強繞過物理矛盾時，那個核心假設大概率就是錯的。"},
+      {"id": "c37", "region": "TW", "regionLabel": "台灣", "year": "2000", "typeLabel": "已結案經典", "title": "台南歸仁雙屍案（謝志宏無罪平反案）", "clues": ["2000 年 6 月台南歸仁發生 1 女 1 男遭刺殺命案，郭俊偉落網後一口咬定友人謝志宏共同行兇，並通過測謊。", "謝志宏在無律師陪同的第一次警詢中自白認罪，但該關鍵筆錄錄音光碟離奇遺失；律師到場後他隨即翻供喊冤。", "謝志宏的衣物與機車完全沒有血跡反應，兇刀亦未採指紋，且原法醫「由刀傷方向推斷兩人行兇」的報告後續遭權威法醫推翻。"], "prompts": ["測謊結果能否當作判定有罪的科學鐵證？美國國家科學院對測謊的評價是什麼？", "當沒有任何物理血跡或指紋連結，只剩「共犯咬定＋消失錄音的初訊自白」，證據力還剩多少？"], "verdict": "謝志宏遭關押近 19 年後，台南高分檢發現行蹤與行兇人數新證據主動聲請再審；2020 年台南高分院撤銷死刑改判無罪確定。", "firstPrinciples": {"psych": "真正兇手具高度動機將責任分攤給同行友人；測謊機僅測量生理壓力而非真相，極易產生奧賽羅錯誤。", "physical": "衣物與機車零血跡、刀傷方向無法推斷行兇人數，客觀法證完全無法支持兩人合殺說法。", "system": "確立警詢錄音錄影滅失之證據排除重要性，以及檢察官客觀義務（發現無罪證據應主動平反）的實踐。"}, "keyLesson": "永遠對「測謊通過」保持科學警覺，並記住：缺少錄音佐證的孤立自白加上零物理跡證，是高風險冤案標準特徵。"},
+      {"id": "c38", "region": "TW", "regionLabel": "台灣", "year": "1995", "typeLabel": "已結案經典", "title": "黃春樹擄人勒贖案（徐自強無罪與釋字 582 號）", "clues": ["1995 年建商黃春樹遭綁架殺害，兩名落網主嫌黃春棋與陳憶隆供稱表哥徐自強參與犯案。", "徐自強提出郵局提款與監視器等不在場證明，且現場未採獲其任何指紋或 DNA。", "兩名共同被告在法庭上始終拒絕接受徐自強方交互詰問，法院卻仍僅憑其警詢筆錄多次判處徐自強死刑。"], "prompts": ["如果證人或共同被告不敢在法庭上接受對質詰問，只靠單方面警詢筆錄定罪，違反了哪個司法第一性原理？", "本案催生的大法官釋字第 582 號解釋，對台灣刑事訴訟帶來了什麼根本改變？"], "verdict": "本案促成 2004 年大法官作成釋字第 582 號解釋，明確規定共同被告陳述須經法庭交互詰問且不得作為唯一有罪證據；歷經逾 20 年纏訟，徐自強終獲無罪定讞。", "firstPrinciples": {"psych": "未經交叉盤問的單向指控極易隱瞞動機與矛盾，卻因符合檢警既有框架而被反覆採信。", "physical": "現場零生物跡證搭配不在場證明，與「共同參與綁架埋屍」的指控存在明顯物理落差。", "system": "釋字 582 號將「交互詰問權」與「補強證據法則」寫入憲政底線，成為防範冤案的制度基石。"}, "keyLesson": "任何指控若無法承受公開的交叉詰問與獨立補強證據檢驗，就不應具備定案資格。"},
+      {"id": "c39", "region": "TW", "regionLabel": "台灣", "year": "2014", "typeLabel": "已結案經典", "title": "台北捷運江子翠站隨機殺人案（鄭捷案）", "clues": ["2014 年 5 月 21 日下午，21 歲大學生鄭捷在台北捷運板南線龍山寺至江子翠站間（站距長達近 4 分鐘的封閉車廂）持刀無差別攻擊乘客，造成 4 死 24 傷。", "車廂於江子翠站開門後，鄭捷遭多名熱心民眾以雨傘與垃圾桶對峙控制並由警方逮捕。", "調查發現其生前曾於網路文章與友人對話中反覆流露極端暴力幻想，卻未觸發實質危機介入。"], "prompts": ["為何嫌犯刻意挑選「龍山寺到江子翠」這一段路程？這反映了什麼空間與時間的物理計算？", "事後如何從大眾運輸設計與早期心理預警兩個層面降低同類事件傷亡？"], "verdict": "鄭捷最終經最高法院判處四個死刑定讞，並於 2016 年 5 月執行槍決；案件引發台灣對大眾運輸防禦機制、車廂緊急應變與校園高風險預警的全面檢討。", "firstPrinciples": {"psych": "長期疏離、反社會幻想與渴望製造轟動效應的扭曲動機，在缺乏早期識別與干預下演變成極端計畫。", "physical": "刻意選擇全線最長站距的密閉移動車廂，利用「四分鐘無法逃生與外援無法進入」的物理瓶頸放大傷害。", "system": "推動捷運系統強化見警率、車廂緊急通話與防身應變宣導，並反思校園預警通報機制。"}, "keyLesson": "空間結構決定危機應變窗口：辨識系統中最長的「封閉無援時間窗」，是公共安全防護設計的核心。"},
+      {"id": "c40", "region": "TW", "regionLabel": "台灣", "year": "2016", "typeLabel": "已結案經典", "title": "台北內湖環山路隨機殺童案（小燈泡案）", "clues": ["2016 年 3 月 28 日上午，一名 3 歲女童與母親同行於台北內湖街頭，突遭素不相識的 33 歲男子王景玉持菜刀攻擊身亡。", "調查顯示王景玉長期無業獨居、患有思覺失調症並伴隨強烈被害妄想，案發前曾因暴力衝突送醫但未獲持續追蹤治療。", "案發後社會輿論迅速聚焦於極刑與精神疾病污名化兩極對立。"], "prompts": ["若只將這起悲劇簡化為「惡魔個人行為」，會忽略哪一層更深層的公共衛生與社會安全網漏洞？", "從第一性原理看，如何區分「嚴格法律究責」與「建立系統性預防機制」？"], "verdict": "法院綜合精神鑑定認定被告受思覺失調症影響，2020 年最高法院判處無期徒刑定讞；此案直接推動台灣強化「社會安全網計畫」與精神疾病社區關懷訪視制度。", "firstPrinciples": {"psych": "未受規律治療的重度思覺失調妄想與社會孤立，使高風險個案脫離醫療與家庭支撐系統。", "physical": "當事人案前已出現多次異常送醫與購刀警訊，卻因醫療、警政與社政資訊各自為政而未能及時攔截。", "system": "推動跨部會社會安全網整合，建立高風險精神個案出院銜接與社區主動訪視機制。"}, "keyLesson": "只追究末端個人責任無法防止下一次悲劇；真正的系統思維是找出「從早期警訊到案發之間斷裂的每一道防線」。"},
+      {"id": "c41", "region": "TW", "regionLabel": "台灣", "year": "2018", "typeLabel": "已結案經典", "title": "台北華山草原野居草堂命案（陳伯謙案）", "clues": ["2018 年 5 月底高姓女子前往華山大草原一處藝術聚落木屋參加聚會後失蹤，家屬焦急報警協尋。", "射箭教練陳伯謙初期配合警方詢問，宣稱女子當晚自行離開，並與家屬一同裝作不知情。", "警方調閱周邊監視器與基地台訊號，發現女子進入草堂後再無外出畫面，而陳伯謙隔日清晨卻異常騎車載運多袋重物前往陽明山區。"], "prompts": ["與香港淘大花園案相似，這起案件是如何透過「進出守恆＋清晨異常搬運軌跡」戳破嫌犯偽裝的？", "開放式公共藝術聚落若缺乏空間管理與夜間安全規範，會產生什麼環境風險？"], "verdict": "警方突破心防後於陽明山尋獲遺骸，證實陳伯謙性侵殺害並分屍；歷經多審爭辯是否符合自首減刑，最終 2022 年最高法院判處無期徒刑定讞。", "firstPrinciples": {"psych": "嫌犯利用藝術社群的信任與鬆散氛圍降低被害人戒心，事後假裝配合協尋企圖轉移視線。", "physical": "監視器「進而不出」加上清晨載運重物上山的異常物理軌跡，與口頭說法形成鐵證矛盾。", "system": "促使台北市檢討公有閒置空地外借聚落的管理權責、夜間管制與公共安全審核機制。"}, "keyLesson": "空間信任氛圍容易讓人鬆懈戒心；而檢驗失蹤案最可靠的第一步永遠是核對「最後進入點的進出守恆」。"},
+      {"id": "c42", "region": "TW", "regionLabel": "台灣", "year": "2010", "typeLabel": "已結案經典", "title": "台中角頭翁奇楠生技公司槍擊案（廖國豪案）", "clues": ["2010 年 5 月 28 日台中角頭翁奇楠於公司遭槍手三進三出連開多槍狙殺，案發前一年他已兩度遭槍擊未遂。", "案發當時屋內竟有多名現職警官在場泡茶打麻將，卻無人即時反擊或完整通報，引發全國震驚。", "槍手潛逃三個月後主動投案，赫然發現行兇時竟未滿 18 歲（少年犯廖國豪）。"], "prompts": ["幕後買兇集團刻意挑選「未滿 18 歲」的少年擔任槍手，背後算計了什麼法律制度機制？", "為何這起單純黑道仇殺會演變成全國性的警紀與治安風暴？"], "verdict": "少年槍手廖國豪依少年事件與刑法上限判處有期徒刑 30 年，幕後教唆者楊定融亦遭判刑；涉入不當交際之警員遭懲處，中央派駐維安特勤進駐整頓台中治安。", "firstPrinciples": {"psych": "中輟失學少年在缺乏家庭與學校歸屬感時，極易被幫派以義氣與金錢吸收充當「免死牌」殺手。", "physical": "被害人一年內已兩次遭襲卻仍低估風險，且現場監視器畫面揭露警界人員不當出入特定場所。", "system": "揭露幫派刻意利用未成年免死刑條款進行制度套利，並迫使警政高層全面整頓警紀與幫派接觸紅線。"}, "keyLesson": "黑灰勢力極擅長對法律條文做「制度套利」——分析組織犯罪時，必須看穿誰在利用年齡或身分漏洞轉嫁刑責。"},
+      {"id": "c43", "region": "TW", "regionLabel": "台灣", "year": "2012", "typeLabel": "已結案經典", "title": "台南湯姆熊遊藝場割喉案（曾文欽案）", "clues": ["2012 年 12 月 1 日上午，30 歲失業男子曾文欽進入台南一間電子遊藝場，先進入男廁勘查地形 20 秒，隨即在大廳搭訕兩名男童。", "第一位男童不予理會，第二位 10 歲男童信以為真隨其進入男廁後遇害，嫌犯隨後從容離去並拔除機車車牌躲在網咖睡覺。", "落網後他竟稱自己失業想吃免錢牢飯，並說出「在台灣殺一兩個人不會判死刑」引發社會劇烈震盪。"], "prompts": ["嫌犯先搭訕第一位男童被拒、轉而鎖定願意跟隨的第二位男童，這在犯罪心理學上稱為什麼篩選行為？", "遊藝場廁所等半封閉公共空間，在兒童安全設計上存在什麼明顯死角？"], "verdict": "法院綜合其長期精神疾患與成長孤立背景，2016 年最高法院判處無期徒刑定讞；案件促使全台親子遊樂場所加強監視死角監控與兒童防陌生人教育。", "firstPrinciples": {"psych": "「機會目標篩選（Target Selection）」：嫌犯並不執著於特定對象，而是挑選警覺心最低、最容易配合進入死角的弱勢目標。", "physical": "短短 20 秒的地形勘查與拔車牌動作顯示其具備基本反偵查意識，但未清理的網咖機車仍成為鎖定線索。", "system": "凸顯商業遊樂場所對無成年人陪同兒童的入場管制與廁所出入口視線死角問題。"}, "keyLesson": "理解「機會篩選」原則就能明白：讓孩子學會果斷拒絕陌生人搭訕、遠離視線死角，就能大幅降低成為目標的機率。"},
+      {"id": "c44", "region": "TW", "regionLabel": "台灣", "year": "2022", "typeLabel": "已結案經典", "title": "台南安南區雙警遇襲案（林信吾案）", "clues": ["2022 年 8 月 22 日台南兩名員警追查失竊機車時於偏僻產業道路遇襲殉職，配槍遭奪；案發初期兩警僅一人配槍。", "專案小組一度誤鎖定一名無辜陳姓男子並導致其照片遭媒體瘋傳，直到比對指紋與監視器才驚覺認錯人。", "17 小時後於新竹客運站逮捕真兇林信吾，赫然發現他是從「明德外役監」返家探視逾假未歸的逃犯。"], "prompts": ["案發初期為何會發生「錯把無辜者當成殺警真兇曝光」的大烏龍？這踩中了哪個偵查陷阱？", "這起案件同時暴露了哪兩項重大的制度防線漏洞（監獄管理與基層執勤裝備）？"], "verdict": "林信吾落網後起出奪走警槍，一、二審皆重判死刑；案件直接促使立法院加速修正《警械使用條例》並全面收緊外役監遴選與重大暴力犯排除標準。", "firstPrinciples": {"psych": "重大襲警案引發極端急迫感，導致初期未經多重生物物證核對就過早鎖定外貌相似的「前科對象」。", "physical": "近距離刀械突襲在 5 公尺內極具致命性，加上臨時勤務僅一人配槍，使員警在瞬間喪失防禦優勢。", "system": "雙重系統失靈：外役監逃犯通報延遲與遴選寬鬆，加上基層追查贓車未同步得知對象屬高危逃犯。"}, "keyLesson": "高壓黃金小時最忌「憑模糊影像與前科急於定案」；同時，跨系統情報（通緝／逃犯狀態）即時同步能救命。"},
+      {"id": "c45", "region": "TW", "regionLabel": "台灣", "year": "2013", "typeLabel": "已結案經典", "title": "彰化日月明功虐死高中生案（陳巧明案）", "clues": ["2013 年彰化一名高三男生詹淳寓因長期遭拘禁與毆打送醫不治，生母黃芬雀最初獨自頂罪稱是自己管教失當。", "然而法醫檢驗死者傷勢嚴重且營養極度不良，與「單親母親獨自管教」的說法明顯不符。", "檢警深入追查發現母親與多名信徒長期聽命於舞蹈老師陳巧明成立的「日月明功」團體，以「戒毒、淨化」為名集體虐待少年長達 18 天。"], "prompts": ["為什麼親生母親會眼睜睜看著孩子受虐致死，甚至在第一時間為團體領袖頂罪？", "檢警是如何識破「單一頂罪口供」，一步步揭開整個封閉團體的集體犯罪？"], "verdict": "檢方突破多名信徒心防揭發集體囚禁毆打真相，2016 年最高法院判處主謀陳巧明有期徒刑 13 年、生母黃芬雀 4 年 6 個月及其他多名共犯有期徒刑定讞。", "firstPrinciples": {"psych": "邪教式心靈操控透過「切斷外部社交、製造罪惡感、神格化領袖權威」徹底改寫成員的道德判斷基準。", "physical": "多處不同時間形成的新舊傷痕與長期拘禁跡象，從法醫學直接戳破「單親母親一時失手」的頂罪劇本。", "system": "凸顯學校對學生連續異常請假與退學的追蹤關懷，以及對封閉式心靈成長團體缺乏外部介入機制的盲點。"}, "keyLesson": "當有人急著「大包大攬一人頂罪」，而法醫傷勢與時間線顯示這需要多人長期配合時，背後往往藏著更深的操控結構。"},
+      {"id": "c46", "region": "TW", "regionLabel": "台灣", "year": "1998", "typeLabel": "已結案經典", "title": "清大研究所王水溶屍案（洪曉慧案）", "clues": ["1998 年 3 月清華大學輻射生物研究所演講廳發現一具遭強酸（王水）嚴重腐蝕的女屍，五官難辨。", "命案現場刻意遺留一個使用過的保險套，企圖營造「陌生人侵入校園姦殺」的假象。", "然而兇手能精準調配硝酸與鹽酸混合的「王水」並取得實驗室氯仿，且迅速鎖定死者與好友洪曉慧、學長曾煥泰間的三角戀糾紛。"], "prompts": ["現場遺留的保險套原本想製造「隨機姦殺」假象，為什麼這個偽裝反而成了破綻？", "從「氯仿＋王水＋演講廳門禁」三個物理門檻來看，行為人範圍瞬間縮小到什麼群體？"], "verdict": "檢警比對保險套 DNA 與三角關係迅速鎖定同窗洪曉慧；洪曉慧坦承爭執失手後以實驗室王水毀屍並佈局誤導，判處有期徒刑 18 年，2008 年獲假釋出獄。", "firstPrinciples": {"psych": "高學歷者在情感失控釀禍後，企圖以「故佈疑陣」逃避罪責，卻因過度依賴手邊熟悉的專業工具而暴露身分。", "physical": "強腐蝕性王水配製、實驗室氯仿取得與保險套 DNA 直接鎖定了內部人員與特定關係人。", "system": "促成各大學加強校園實驗室危險化學品管制登記及夜間門禁監控。"}, "keyLesson": "識別「偽造現場（Staging）」的黃金法則：看現場哪一個元素過於刻意，又哪一個工具暴露了只有內部人才有的專業門檻。"},
+      {"id": "c47", "region": "TW", "regionLabel": "台灣", "year": "2005", "typeLabel": "已結案經典", "title": "台中毒蠻牛千面人投毒案（王進展案）", "clues": ["2005 年 5 月中旬台中市多家便利商店貨架上的「蠻牛」飲料遭人注入劇毒氰化物，並貼上印表機列印的「有毒，勿喝」標籤，造成 1 死 3 傷。", "手法明顯模仿日本「森永千面人事件」，企圖藉下毒恐嚇飲料廠商勒索鉅款。", "警方全面清查 11 處被下毒超商的監視器畫面與標籤列印特徵，短短 10 天即鎖定並逮捕嫌犯王進展。"], "prompts": ["為什麼模仿 1980 年代日本千面人手法在 2005 年的台灣短短 10 天就迅速破案？", "這起事件如何徹底改變了台灣超商飲料的包裝防偽設計？"], "verdict": "警方透過跨店監視器影像比對鎖定 40 歲男子王進展並逮捕；歷經多次審判，2009 年台中高分院更四審改判無期徒刑定讞。", "firstPrinciples": {"psych": "「模仿犯罪偏誤」：嫌犯照抄 20 年前日本成功勒索的舊劇本，卻忽略了現代高密度監視器與數位追蹤早已改寫風險結構。", "physical": "在 11 家不同超商重複放置毒飲料，等於提供了 11 個獨立時空交集點，讓警方輕易找出唯一重複出現的身影。", "system": "直接促使台灣飲料業者全面導入瓶蓋封口收縮膜與防拆安全環，從包裝物理層杜絕無痕下毒。"}, "keyLesson": "照抄舊時代的「類比劇本」卻忽略技術環境（監視網、大數據交集）的演變，往往會在現代社會迅速失效。"},
+      {"id": "c48", "region": "TW", "regionLabel": "台灣", "year": "2014", "typeLabel": "已結案經典", "title": "台北信義區夜店殺警案（薛貞國命案）", "clues": ["2014 年 9 月 14 日凌晨，富二代曾威豪與女友前一日在夜店與安管起衝突後，透過通訊軟體群組號召高達 76 名幫派與年輕成員到場助陣。", "休假刑警薛貞國身著便服到場關切，卻遭群眾持紅龍柱、棍棒圍毆長達三分鐘致死。", "事發後眾多到場者辯稱「只是受朋友之託去湊熱鬧、沒打算殺人」。"], "prompts": ["通訊軟體群組如何讓原本只是兩人的口角，在數小時內膨脹成 76 人的致命群毆？", "在數十人混戰的情況下，檢警與法院該如何精準區分每名參與者的刑事責任？"], "verdict": "檢警調閱夜店內外數十支監視器與手機群組對話逐一比對角色，最終對 66 名被告判刑定讞（主謀與核心動手者判處重刑）；事件亦推動後續《刑法》聚眾鬥毆罪大幅修法提高刑度。", "firstPrinciples": {"psych": "即時通訊群組大幅降低動員成本，結合匿名從眾與責任分散效應，讓「湊熱鬧」迅速滑向集體致命暴力。", "physical": "多角度監視器與即時通訊動員紀錄，徹底打破「人多混亂抓不到誰動手」的僥倖幻想。", "system": "促使台灣修訂刑法妨害秩序與聚眾鬥毆罪，明定在場助勢與持械聚集的明確刑責紅線。"}, "keyLesson": "「大家都去了、我只是在旁邊看」在法律與道德上都不是護身符——高度數位化時代裡，每一次群組動員都留有完整紀錄。"},
+      {"id": "c49", "region": "TW", "regionLabel": "台灣", "year": "2021", "typeLabel": "已結案經典", "title": "高雄城中城大樓縱火案（黃格格案）", "clues": ["2021 年 10 月 14 日凌晨高雄鹽埕區老舊住商混合大樓「城中城」一樓茶具店起火，濃煙迅速沿樓梯間竄升，造成 46 死 43 傷。", "火調鑑識排除電線走火，鎖定起火點為沙發區未熄滅的沉香餘燼，追查出案發前與男友爭執的女子黃格格刻意將餘燼倒在沙發後離去。", "該大樓屋齡逾 40 年、長期無管理委員會、多數防火門遭拆除且樓梯間堆滿雜物，住戶多為高齡弱勢長者。"], "prompts": ["同樣是一把沙發小火，為何在現代大樓可能只燒毀一間房，在城中城卻奪走 46 條人命？", "從系統安全第一性原理看，這起慘劇是單純的「個人縱火」，還是「個人惡意＋多年系統失守」的疊加？"], "verdict": "2024 年 1 月最高法院駁回上訴，依殺人罪判處黃格格無期徒刑定讞；同時促使中央修法強制老舊複合式大樓成立管理組織並全面清查全台危老建物消防安檢。", "firstPrinciples": {"psych": "酒後情緒失控與猜忌報復心態，使行為人對可預見的公共致命後果採取極端漠視（間接故意）。", "physical": "火調排除電器故障鎖定人為火源；而「防火門缺失＋煙囪效應＋高齡避難緩慢」是放大死傷數十倍的物理關鍵。", "system": "揭露法規不溯及既往導致大量老舊住商大樓淪為「無管委會消防黑洞」，直接催生強制納管修法。"}, "keyLesson": "「瑞士起司模型」的最佳寫照：單一惡意火花之所以釀成 46 死巨災，是因為防火門、管委會、消防安檢每一層防線同時破洞。"},
+      {"id": "c50", "region": "TW", "regionLabel": "台灣", "year": "2003", "typeLabel": "已結案經典", "title": "台中龍井女保險員分屍案（陳金火、廣德強案）", "clues": ["2003 年 12 月 7 日 27 歲女保險員施金池前往台中龍井一間機車行洽談業務後失蹤。", "警方追查其最後通話與預約客戶鎖定機車行老闆陳金火，五日後竟在機車行水塔內尋獲被害人遺骸。", "四天後，機車行徒弟廣德強企圖前往通訊行變賣被害人的筆記型電腦，遭機警的通訊行老闆識破通報而落網。"], "prompts": ["為什麼業務員單獨進入陌生客戶密閉場所屬於高風險情境？哪些事前紀錄成了破案關鍵？", "本案中「通訊行老闆識破贓物」與「1991 年同一地點曾有女大生失蹤」兩項線索各自說明了什麼？"], "verdict": "陳金火與廣德強落網後互推責任，2007 年最高法院判處兩人死刑定讞，2012 年執行槍決；案件亦促使保險與外勤業務業強化客戶拜訪回報與雙人陪同安全指引。", "firstPrinciples": {"psych": "犯案者貪圖被害人財物（筆電），將高識別度贓物拿去市面變賣，直接為警方送上最關鍵的共犯突破口。", "physical": "被害人的客戶拜訪行程與最後通話紀錄迅速鎖定最後現身地點，而變賣的筆電序號則鐵證如山地連結了共犯。", "system": "強化外勤人員（保險、房仲）拜訪陌生客戶的行蹤回報制度，並促使警方重視「同一地點重複失蹤」的歷史關聯。"}, "keyLesson": "高風險外勤工作的第一性安全原則是「讓第三方即時知道你此刻在哪裡、見誰」——這份紀錄既是威懾也是破案鐵證。"}
+,
+      {"id": "c51", "region": "HK", "regionLabel": "香港", "year": "2023", "typeLabel": "近期新聞案", "title": "大埔龍尾村失蹤命案（蔡天鳳案・2026年12月宣判）", "clues": ["2023年2月21日下午2時15分，28歲事主於九龍塘加多利山住宅樓下被閉路電視拍到最後身影，原定乘坐由私人司機（其前大伯）駕駛的七人車前往大埔接女兒放學，其後失聯。", "同日下午3時34分，司機致電其母改由對方搭的士接女童；4時13分事主丈夫發現先前傳送訊息由「單剔」變「雙剔」卻無人回覆，手機共享定位最後於4時18分出現在大埔。", "失蹤兩日後，司機陪同警方及家屬尋人時稱事主中途要求在大埔下車，但「記不起位置」；警方檢查七人車發現原本裝有收音監控的事主座駕竟無行車紀錄儀，司機辯稱因「耗電」早已拆除，亦稱「唔識用」Google Maps。", "警方於七人車內檢獲事主血跡，並查悉事主生前正計劃出售登記於前家翁名下之加多利山豪宅。"], "prompts": ["從時間軸（14:15最後現身→15:34臨時換人接小孩→16:13–16:18手機連網未覆）與車廂血跡出發，這較傾向臨時起意還是事前部署？", "面對熟悉前親屬兼司機「記不起下車位置、拆除紀錄儀省電」等說詞，最容易誤踩哪種認知偏誤？"], "verdict": "警方鎖定前夫一家並於48小時內破門進入前家翁鄺球2月初新租的大埔龍尾村村屋起獲工具與遺骸；前夫鄺港智企圖於東涌乘快艇潛逃時被捕。2026年12月4日香港高等法院陪審團裁定鄺球、鄺港傑（8:0）及鄺港智（7:1）謀殺罪成判終身監禁。", "firstPrinciples": {"psych": "龐大豪宅業權利益衝突（Cui Bono）觸發家族共謀；主謀具前警務背景而產生反偵查過度自信，卻在還押與審訊中因互推責任露出破綻。", "physical": "閉路電視動線、手機訊號定位、預先租屋紀錄與車廂血跡構成冗餘證據網；刻意拆除行車紀錄儀成為極強的負面異常證據。", "system": "借人頭買樓規避印花稅造成名義與實益業權錯配，埋下財產糾紛與追稅風險；未經警誡證人供詞引發案中案爭議，凸顯程序合規重要性。"}, "keyLesson": "永遠對「不合常理的設備缺失（負面證據）」保持高度警覺，並務必追問龐大利益鏈背後的實質受益者（Cui Bono）。"},
+      {"id": "c52", "region": "TW", "regionLabel": "台灣", "year": "2001", "typeLabel": "已結案經典", "title": "台北大安區女教師無屍命案（張靜華案）", "clues": ["2001年6月14日台北大安區獨居的40歲英文／鋼琴女教師失聯數日，家屬報警破門見屋內擺設整齊，唯獨浴室缺少沐浴乳、浴簾與兩條白毛巾，且地上反常放置一台電風扇。", "鑑識人員以化學藥劑噴灑兩坪大浴室，在牆壁、地板、浴缸、馬桶、排水孔與電風扇驗出107處噴濺與擦拭血跡，DNA全屬失蹤女教師；門口並採獲一枚不屬於她的右腳掌紋。", "清查金流發現其信用卡遭曾追求遭拒之返台商人盜刷，提款卡由該男胞妹於ATM提領；該男手機於6月15日凌晨曾定位於北海岸金山一帶，並在警方約談前火速出境。", "警方於該男日常借用之胞妹轎車內（駕駛座、後座竹墊下及後車廂底墊）均驗出女教師血跡，後車廂血跡呈現浸染穿透滴流狀；遺體與凶器始終未尋獲。"], "prompts": ["為什麼「後車廂底墊浸染穿透滴流狀血跡」比「後座血跡」更具決定性的物理排除力？", "在無屍、無凶器、無自白的條件下，還需要哪些程序與生活史證據才能瓦解「借卡」與「栽贓」辯解？"], "verdict": "檢警以浴室107處血跡、後車廂數十毫升滲透血跡、深夜金山基地台軌跡、盜刷盜領金流及被害人過往絕不與男性金錢往來之生活史建構嚴密證據網；因採證車輛具胞妹同意書與全程錄影瓦解栽贓抗辯，2006年11月最高法院維持無期徒刑定讞，創台灣首宗「無屍定罪」先例。", "firstPrinciples": {"psych": "欠債謀財並抱持「找不到屍體、不認罪就不能定罪」的僥倖心態，事後編造說詞與客觀紀錄全面矛盾而自毀公信力。", "physical": "清水沖洗與電風扇吹乾無法逃過魯米諾化學檢測；後車廂底墊浸染滲透滴流型態直接推翻「僅輕傷搭車」假設。", "system": "推動無屍命案的間接證據排他門檻，同時示範嚴格證物監管鏈（同意書、關係人在場、全程錄影）防範栽贓抗辯。"}, "keyLesson": "沒有屍體不等於沒有證據；當多條獨立物理與數位軌跡交匯形成排他閉環時，間接證據同樣具有極強定案力。"},
+      {"id": "c53", "region": "TW", "regionLabel": "台灣", "year": "2023", "typeLabel": "近期新聞案", "title": "台中北屯五億高中生閃婚墜樓案（賴姓高中生案）", "clues": ["2023年5月4日上午7時許，剛滿18歲、甫繼承約5億元新台幣（30筆不動產）的高三男生，在生父告別式隔天與地政士26歲兒子相約外出，隨機找兩名陌生路人證婚登記同性婚姻，返抵對方住處僅2小時即墜樓身亡。", "民眾最初見其頭骨未破、現場無明顯血跡而誤報路倒，但官方解剖報告指死因符合高處墜落致死。", "數位鑑識顯示該生登記前1小時才搜尋「釋字第748號解釋施行法」，兩人過往毫無交往紀錄，男方事後卻仍持有30筆權狀拒還。", "死者生母控告謀財害命，但檢警勘驗屋內未發現直接推落、下毒或打鬥之物理證據。"], "prompts": ["在缺乏直接物理／毒物證據時，我們必須如何嚴格區分「高度可疑的動機鏈」與「可驗證的物理因果鏈」？", "現有證據分別能支撐「殺人罪」、「偽造文書（假結婚）罪」與「民事婚姻無效」哪幾個層次？"], "verdict": "檢方認定涉殺人罪缺乏直接物理與毒理證據予以不起訴；但依陌生證婚、登記前才查同婚法、零交往紀錄與拒還權狀，2025年1月台中高分院依偽造文書判處夏朝源1年6月定讞（2026年5月期滿出獄），2025年6月民事裁定婚姻無效確定剝奪繼承權。", "firstPrinciples": {"psych": "龐大不動產利益誘使相關人企圖靠形式登記奪取配偶繼承權；外界亦易將極端巧合直接等同已證實的殺人犯行。", "physical": "高處墜落是否頭骨破裂或大量外出血取決著地姿勢與緩衝面；數位搜尋紀錄能鎖定「無結婚真意」，卻無法跨越空缺證明「外力推落」。", "system": "戶政結婚登記僅採形式審查易被濫用；本案清楚展現刑事「超越合理懷疑」、偽造文書與民事無效三套截然不同的舉證門檻。"}, "keyLesson": "高度可疑的動機不等於定罪鐵證；學會分層檢驗不同法律主張所需的獨立舉證門檻，是批判性思維的核心。"},
+      {"id": "c54", "region": "HK", "regionLabel": "香港", "year": "2003", "typeLabel": "已結案經典", "title": "陽明山莊儲物室奶昔殺夫案（Nancy Kissel 案）", "clues": ["2003年11月初香港陽明山莊一名40歲美籍投行高層失蹤，妻子起初報稱遭家暴、丈夫離家；惟屋苑維修員透露妻子曾請人將一捲異常沉重的東方地毯搬入儲物室，警方搜查發現遺體藏於地毯內，頭部有五處重擊傷。", "案發當日（11月2日）來訪男鄰居證稱飲下女主人調製的粉紅奶昔後覺味苦，15分鐘內即昏迷失憶；毒理檢驗顯示死者體內含多種安眠藥與強效鎮靜劑。", "女被告承認以金屬擺設擊斃丈夫，但辯稱遭長期家暴且當晚丈夫持棒球棍威脅殺她，屬搏鬥自衛，並否認在奶昔落藥。", "警方查悉死者生前曾在家用電腦安裝監控軟體，發現妻子外遇郵件及搜尋「drug overdose（藥物過量）」等紀錄，並已準備離婚。"], "prompts": ["把「鄰居同飲奶昔15分鐘昏迷」這個天然對照組放進物理與藥理框架，自衛抗辯是否仍站得住腳？", "本案為何在2010年一度遭終審法院撤銷定罪發還重審？這說明了什麼程序正義原則？"], "verdict": "2005年高院陪審團一致裁定謀殺罪成判終身監禁；2010年終審法院因原審控方盤問不當引用傳聞／精神資料及法官指引不足而推翻定罪發還重審；2011年重審再次一致裁定謀殺罪成判終身監禁，2014年駁回上訴定讞。", "firstPrinciples": {"psych": "婚外情曝光與離婚財產／撫養權危機誘發預謀；事後企圖以「受虐婦女自衛」道德敘事贏得陪審團同情。", "physical": "多種強效鎮靜劑血中濃度加上第三方鄰居昏迷對照樣本，直接推翻死者能清醒揮舞棒球棍追打的物理可行性。", "system": "凸顯普通法「程序正義優先於實體直覺」原則——控方盤問越界或指引不足，即使物證極不利被告仍須重審。"}, "keyLesson": "第三方自然對照樣本（鄰居昏迷）能瞬間戳破單方自衛劇本；而審判程序正義與實體有罪直覺必須嚴格分開看待。"},
+      {"id": "c55", "region": "TW", "regionLabel": "台灣", "year": "2024", "typeLabel": "近期新聞案", "title": "台北信義區寶林茶室邦克列酸6死案（2026年11月一審宣判）", "clues": ["2024年3月下旬台北信義區一家百貨素食餐廳陸續傳出多名食客用餐後劇烈嘔吐、酸中毒並迅速惡化為急性肝腎衰竭，累計33人中毒、6人死亡。", "常見食物中毒細菌與常規人工毒物篩檢均無法解釋如此極端致死病程，初期外界一度懷疑遭人蓄意投毒。", "疫調發現重症與死亡者幾乎皆曾食用「炒粿條／滑蛋河粉」，法醫與毒理單位緊急比對標準品後，首度在台灣驗出耐高溫、無色無味的罕見毒素「邦克列酸（米酵菌酸）」。", "檢調追查該店臨近租約到期，拆封粿條未冷藏而長期置於室溫悶熱廚房且新舊混用；衛生局首度稽查時，店內人員一度示意將剩餘粿條藏匿並於當晚丟棄，最終在廚師手部與環境檢體檢出毒素反應。"], "prompts": ["當「6人死亡＋現場人員丟棄食材」同時出現時，如何從生物化學約束區分「蓄意下毒」與「極端食安過失」？", "邦克列酸「耐高溫、無色無味」的特性打破了哪條餐飲經驗直覺？"], "verdict": "北檢排除蓄意投毒，認定未冷藏拆封粿條並混用產生邦克列酸，2025年1月起訴負責人黎仿軒、代班廚師胡清富等5人。2026年11月12日台北地院一審依過失致死等罪判黎仿軒1年10月、胡清富8月（全案可上訴），引發社會對量刑上限之激烈討論。", "firstPrinciples": {"psych": "臨近租約到期產生末期鬆懈與節省成本心態，將「過去沒出事」當成安全保證（正常化偏誤）；事後藏匿證據反而加劇嫌疑。", "physical": "邦克列酸具極強熱穩定性且無色無味，徹底推翻餐飲界「煮熟就殺菌、沒臭就沒壞」的直覺假設。", "system": "揭露台灣首次面對本土罕見生物毒素的標準品調度挑戰、百貨冷鏈稽核落差，以及過失致死罪法定上限與集體死傷間的量刑落差。"}, "keyLesson": "警惕「蓄意歸因偏誤」：不是所有極端死傷都源自蓄意謀殺，但也不可因「以前沒事」而陷入正常化偏誤。"},
+      {"id": "c56", "region": "HK", "regionLabel": "香港", "year": "1998", "typeLabel": "已結案經典", "title": "馬草壟818公斤炸藥與跨境世紀綁架案（張子強案）", "clues": ["1996年5月與1997年9月，香港商界盛傳兩名頂級豪門成員先後遭武裝集團綁架並交付逾16億港元現金贖金，惟兩大受害家族均未向警方報案；核心疑犯亦曾於1995年就解款車劫案上訴得直當庭獲釋。", "1998年1月17日香港警方於新界馬草壟村石屋破獲818.483公斤烈性炸藥、2,000支雷管與750米導火索，該批爆炸物十日前剛分裝於40個發泡膠箱偽裝海鮮自廣東汕尾偷運抵港。", "粵港警方循炸藥採購運輸鏈與廣州、東莞、深圳酒店密謀分工紀錄追查，於廣東江門拘捕多名核心疑犯，並起出多批藏匿槍彈。", "涉案主腦為香港居民且綁架案發生於香港，但因購置炸藥與部分密謀發生於廣東境內，引發兩地刑事管轄權爭議。"], "prompts": ["為何同一集團能在「兩次勒索逾16億卻零報案」下脫身，卻偏偏在「偷運818公斤炸藥」這一關全盤暴露？", "當跨境犯罪的策劃採購地與實行地分屬兩套截然不同的司法體系時，該如何評估管轄正當性？"], "verdict": "張子強集團先後綁架李澤鉅（10.38億）與郭炳湘（6億），因馬草壟炸藥案曝光及粵港情報協作於1998年在江門落網。廣州中院及廣東省高院以非法買賣運輸爆炸物、綁架、走私武器彈藥等罪終審判處張子強等五人死刑，1998年12月5日執行槍決。", "firstPrinciples": {"psych": "上訴脫罪與天價綁架零報案的「零懲罰正反饋」催生極端過度自信與風險膨脹，最終因不斷升級規模而自我毀滅。", "physical": "走私818公斤炸藥（40個發泡膠箱）涉及採購、跨境貨運、兩度轉移倉儲與龐大共犯鏈，巨大物理體積徹底瓦解隱蔽性。", "system": "揭示受害者不報案的沉默賽局，更引發一國兩制下「兩地刑事管轄權衝突」與缺乏正式司法移交協議的長期法理辯論。"}, "keyLesson": "過度自信與倖存者偏差會讓人誤以為過去脫身代表永遠安全；而行動規模越龐大，物理與物流節點的暴露機率就呈指數上升。"},
+      {"id": "c57", "region": "TW", "regionLabel": "台灣", "year": "2025", "typeLabel": "近期新聞案", "title": "新北土城保護令開庭日雙命案（謝文雄案・2026年8月一審宣判）", "clues": ["2025年5月17日無業的47歲謝男與支撐家計的張姓妻子發生爭執並動手毆打致傷，法院於6月25日核發民事暫時保護令。", "7月6日中午謝男再度前往妻子住處砸毀大型陶瓷存錢筒，警方依違反保護令現行犯移送地檢署，檢方複訊後認定情節輕微予以無保飭回。", "同日獲釋後，謝男隨即前往連鎖百貨購買切肉刀與鋁製球棒置於車內；隔天（7月7日）上午雙方前往家事庭隔離庭訊，庭後謝男即駕車高速撞倒共乘機車的妻子與小姨子致兩人不治，逃亡期間在IG發布限時動態後投案。", "精神鑑定顯示謝男行兇時無精神障礙或心智缺陷；檢方求處死刑，但全案經國民法官庭審理後卻未判處死刑，且宣判當天罕見僅有1名國民法官出席。"], "prompts": ["從升級時間軸來看，為什麼「開庭前夕砸毀存錢筒」不該只被視為單純低風險毀損小事？", "當保護令已生效又遭違反時，系統在「無保飭回」與「預防性羈押」之間欠缺哪些緩衝機制？"], "verdict": "一審新北地院國民法官庭於2026年8月21日依2個殺人罪判處謝文雄2個無期徒刑（援引113年憲判字第8號指未達殺3人以上門檻且難證預謀連續殺人），宣判日僅1名國民法官出席引發社會震撼。新北檢不服提起上訴，2026年11月25日高院首度開庭。", "firstPrinciples": {"psych": "無業依附妻方卻視控制權為當然，離婚與保護令觸發失控報復；IG發文、裝傻賣慘與自提求死反映持續操弄外部關注的心理模式。", "physical": "「5/17毆傷→6/25保護令→7/6砸物飭回→同日購刀棒→7/7庭後衝撞」呈現清晰升級與預謀準備時間軸。", "system": "揭露開庭前後24小時高危窗的風險防護缺口，以及「憲判8一致決門檻＋國民法官法職業法官一票否決」與無匿名票數公開所導致的制度張力。"}, "keyLesson": "風險評估看的是「升級斜率」而非單次事件表象；切忌以單一機械指標（如僅看人數）取代整體脈絡判斷。"}
+    ];
+
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'critical_thinking_lab_v1';
+    const DEFAULT_STATE = {
+      currentTab: 'train',
+      categoryFilter: 'all',
+      domainFilter: 'all',
+      difficultyFilter: 'all',
+      currentQuestionIndex: 0,
+      answeredMap: {},
+      xp: 0,
+      streak: 0,
+      bestStreak: 0,
+      masteredGuides: [],
+      guideFilter: 'all',
+      guideSearch: '',
+      expandedGuideId: null,
+      dissector: {
+        claim: '',
+        evidence: '',
+        assumption: '',
+        alternative: '',
+        firstPrinciple: '',
+        evidenceLevel: 2,
+        redFlags: []
+      },
+      savedAnalyses: [],
+      caseRegionFilter: 'all',
+      currentCaseId: 'c1',
+      caseProgress: {},
+      customCases: []
+    };
+
+    let state = loadState();
+    let hintVisible = false;
+    let radarChartInstance = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          dissector: { ...DEFAULT_STATE.dissector, ...(parsed.dissector || {}) }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore sandbox storage restrictions
+      }
+    }
+
+    function getLevelInfo(xp) {
+      if (xp >= 400) return { level: 4, title: '思辨大師', next: null };
+      if (xp >= 220) return { level: 3, title: '邏輯拆解師', next: 400 };
+      if (xp >= 90) return { level: 2, title: '蘇格拉底提問者', next: 220 };
+      return { level: 1, title: '冷靜觀察者', next: 90 };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('toast-enter');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg);
+        }).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('無法自動複製，請手動選取文字');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== HEADER & TABS ====================
+    function renderHeader() {
+      const lvl = getLevelInfo(state.xp);
+      document.getElementById('header-level').textContent = `Lv.${lvl.level} ${lvl.title}`;
+      document.getElementById('header-xp').textContent = `${state.xp} XP`;
+      document.getElementById('header-streak').textContent = `${state.streak} 連勝`;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.currentTab;
+        btn.className = active
+          ? 'nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-indigo-700 shadow-xs'
+          : 'nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === state.currentTab;
+        btn.className = active
+          ? 'nav-btn-mobile py-1.5 px-1 rounded-lg text-xs font-semibold flex flex-col items-center gap-0.5 transition-all bg-indigo-50 text-indigo-700'
+          : 'nav-btn-mobile py-1.5 px-1 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5 transition-all text-slate-500';
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${state.currentTab}`);
+      });
+    }
+
+    function switchTab(tabName) {
+      state.currentTab = tabName;
+      saveState();
+      renderHeader();
+      if (tabName === 'train') renderTrain();
+      if (tabName === 'cases') renderCases();
+      if (tabName === 'dissect') renderDissector();
+      if (tabName === 'guide') renderGuide();
+      if (tabName === 'stats') renderStats();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== TAB 1: TRAIN ====================
+    function getFilteredScenarios() {
+      return SCENARIOS.filter(q => {
+        const catOk = state.categoryFilter === 'all' || q.category === state.categoryFilter;
+        const qDomain = q.domain || 'general';
+        const domOk = state.domainFilter === 'all' || qDomain === state.domainFilter;
+        const diffOk = state.difficultyFilter === 'all' || q.difficulty === state.difficultyFilter;
+        return catOk && domOk && diffOk;
+      });
+    }
+
+    function renderTrain() {
+      // Category filter buttons
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        const active = btn.dataset.cat === state.categoryFilter;
+        btn.className = active
+          ? 'cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-xs'
+          : 'cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200/80';
+      });
+
+      document.getElementById('train-domain-select').value = state.domainFilter || 'all';
+      document.getElementById('train-diff-select').value = state.difficultyFilter;
+
+      const list = getFilteredScenarios();
+      const totalAnswered = Object.keys(state.answeredMap).length;
+      document.getElementById('train-progress-text').textContent = `總進度 ${totalAnswered} / ${SCENARIOS.length}`;
+
+      const container = document.getElementById('scenario-container');
+      const btnPrev = document.getElementById('btn-prev-q');
+      const btnNext = document.getElementById('btn-next-q');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center space-y-2">
+            <p class="text-slate-600 font-medium text-sm">目前篩選條件沒有符合的題目。</p>
+            <button type="button" id="btn-reset-filters" class="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">顯示全部題目</button>
+          </div>
+        `;
+        document.getElementById('btn-reset-filters').addEventListener('click', () => {
+          state.categoryFilter = 'all';
+          state.domainFilter = 'all';
+          state.difficultyFilter = 'all';
+          state.currentQuestionIndex = 0;
+          saveState();
+          renderTrain();
+        });
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        return;
+      }
+
+      if (state.currentQuestionIndex >= list.length) state.currentQuestionIndex = 0;
+      if (state.currentQuestionIndex < 0) state.currentQuestionIndex = list.length - 1;
+
+      const q = list[state.currentQuestionIndex];
+      const record = state.answeredMap[q.id];
+
+      btnPrev.disabled = list.length <= 1;
+      btnNext.disabled = list.length <= 1;
+
+      const catBadgeColors = {
+        logic: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        bias: 'bg-amber-50 text-amber-700 border-amber-200',
+        data: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        first_principles: 'bg-violet-50 text-violet-700 border-violet-200'
+      };
+      const diffBadgeColors = {
+        easy: 'bg-slate-100 text-slate-600',
+        medium: 'bg-sky-50 text-sky-700',
+        hard: 'bg-rose-50 text-rose-700'
+      };
+
+      let optionsHtml = q.options.map((opt, idx) => {
+        let btnStyle = 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-800';
+        let iconHtml = `<span class="w-6 h-6 rounded-full border border-slate-300 text-xs font-semibold flex items-center justify-center shrink-0 text-slate-500">${String.fromCharCode(65 + idx)}</span>`;
+
+        if (record) {
+          if (idx === q.answerIndex) {
+            btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-500';
+            iconHtml = `<span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>`;
+          } else if (idx === record.selectedIndex && !record.isCorrect) {
+            btnStyle = 'border-rose-400 bg-rose-50 text-rose-900';
+            iconHtml = `<span class="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></span>`;
+          } else {
+            btnStyle = 'border-slate-200 bg-slate-50/60 text-slate-400';
+          }
+        }
+
+        return `
+          <button type="button" data-opt-idx="${idx}" ${record ? 'disabled' : ''} class="opt-btn w-full text-left p-3.5 rounded-xl border ${btnStyle} transition-all flex items-center gap-3">
+            ${iconHtml}
+            <span class="text-sm font-medium">${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (record) {
+        const statusBanner = record.isCorrect
+          ? `<div class="flex items-center gap-2 text-emerald-700 font-bold text-sm"><i data-lucide="check-circle-2" class="w-5 h-5"></i><span>判斷準確！這正是「${q.concept}」</span></div>`
+          : `<div class="flex items-center gap-2 text-rose-700 font-bold text-sm"><i data-lucide="alert-circle" class="w-5 h-5"></i><span>再細看一步！正確診斷是「${q.concept}」</span></div>`;
+
+        feedbackHtml = `
+          <div class="mt-6 rounded-2xl border ${record.isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'} p-5 space-y-3.5">
+            ${statusBanner}
+            <p class="text-sm text-slate-700 leading-relaxed">${q.explanation}</p>
+            ${q.firstPrinciples ? `
+              <div class="bg-violet-50/90 rounded-xl p-3.5 border border-violet-200/80">
+                <div class="text-xs font-bold text-violet-700 mb-1 flex items-center gap-1.5">
+                  <i data-lucide="atom" class="w-3.5 h-3.5 text-violet-600"></i><span>第一性原理拆解</span>
+                </div>
+                <p class="text-xs text-violet-950 leading-relaxed">${q.firstPrinciples}</p>
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="bg-white/90 rounded-xl p-3.5 border border-slate-200/70">
+                <div class="text-xs font-bold text-slate-500 mb-1 flex items-center gap-1.5">
+                  <i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-600"></i><span>隱藏前提</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">${q.assumption}</p>
+              </div>
+              <div class="bg-white/90 rounded-xl p-3.5 border border-slate-200/70 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-500 mb-1 flex items-center gap-1.5">
+                    <i data-lucide="message-square-quote" class="w-3.5 h-3.5 text-indigo-600"></i><span>實戰反問句</span>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">${q.counterQuestion}</p>
+                </div>
+                <button type="button" id="btn-copy-counter" class="self-end text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                  <i data-lucide="copy" class="w-3 h-3"></i><span>複製反問句</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${catBadgeColors[q.category]}">${q.categoryLabel}</span>
+              ${q.domainLabel ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-white">${q.domainLabel}</span>` : ''}
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${diffBadgeColors[q.difficulty]}">${q.difficultyLabel}</span>
+              <span class="text-xs text-slate-400 font-medium">情境：${q.context}</span>
+            </div>
+            <span class="text-xs font-bold text-slate-400">第 ${state.currentQuestionIndex + 1} / ${list.length} 題</span>
+          </div>
+
+          <div class="bg-slate-50 border-l-4 border-indigo-500 rounded-r-2xl p-5 mb-5">
+            <p class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">${q.quote}</p>
+          </div>
+
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-xs font-bold text-slate-600">請診斷上述言論最主要的思維漏洞：</p>
+            ${!record ? `
+              <button type="button" id="btn-toggle-hint" class="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1 transition-colors">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                <span>${hintVisible ? '隱藏提示' : '提示：檢視切入點'}</span>
+              </button>
+            ` : ''}
+          </div>
+
+          ${(!record && hintVisible) ? `
+            <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+              <span>${q.hint}</span>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${optionsHtml}
+          </div>
+
+          ${feedbackHtml}
+        </div>
+      `;
+
+      // Bind dynamic listeners
+      const hintBtn = document.getElementById('btn-toggle-hint');
+      if (hintBtn) {
+        hintBtn.addEventListener('click', () => {
+          hintVisible = !hintVisible;
+          renderTrain();
+        });
+      }
+
+      container.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const selectedIndex = Number(btn.dataset.optIdx);
+          handleAnswer(q, selectedIndex);
+        });
+      });
+
+      const copyCounterBtn = document.getElementById('btn-copy-counter');
+      if (copyCounterBtn) {
+        copyCounterBtn.addEventListener('click', () => {
+          copyText(q.counterQuestion, '已複製實戰反問句！');
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleAnswer(q, selectedIndex) {
+      if (state.answeredMap[q.id]) return;
+      const isCorrect = selectedIndex === q.answerIndex;
+      state.answeredMap[q.id] = {
+        selectedIndex,
+        isCorrect,
+        usedHint: hintVisible
+      };
+
+      if (isCorrect) {
+        const earned = hintVisible ? 15 : 25;
+        state.xp += earned;
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        showToast(`答對了！獲得 +${earned} XP`);
+      } else {
+        state.xp += 5;
+        state.streak = 0;
+        showToast('完成拆解學習，獲得 +5 XP');
+      }
+
+      hintVisible = false;
+      saveState();
+      renderHeader();
+      renderTrain();
+    }
+
+    // ==================== TAB 5: CASES ====================
+    function getAllCases() {
+      return [...(state.customCases || []), ...BUILTIN_CASES];
+    }
+
+    function getFilteredCases() {
+      const all = getAllCases();
+      if (state.caseRegionFilter === 'all') return all;
+      if (state.caseRegionFilter === 'custom') return all.filter(c => c.isCustom);
+      return all.filter(c => c.region === state.caseRegionFilter);
+    }
+
+    function renderCases() {
+      document.querySelectorAll('.case-region-btn').forEach(btn => {
+        const active = btn.dataset.region === state.caseRegionFilter;
+        btn.className = active
+          ? 'case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-xs'
+          : 'case-region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200/80';
+      });
+
+      const list = getFilteredCases();
+      const ws = document.getElementById('case-workspace');
+
+      if (list.length === 0) {
+        ws.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-3">
+            <p class="text-sm text-slate-600 font-medium">目前分類下尚無案件。你可以切換地區，或點擊右上角「匯入今日推送案」新增案件。</p>
+            <button type="button" id="btn-case-show-all" class="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">顯示全部案件</button>
+          </div>
+        `;
+        document.getElementById('btn-case-show-all').addEventListener('click', () => {
+          state.caseRegionFilter = 'all';
+          saveState();
+          renderCases();
+        });
+        return;
+      }
+
+      let activeCase = list.find(c => c.id === state.currentCaseId);
+      if (!activeCase) {
+        activeCase = list[0];
+        state.currentCaseId = activeCase.id;
+      }
+
+      const prog = state.caseProgress[activeCase.id] || {
+        hypothesis: '',
+        missing: '',
+        traps: [],
+        revealed: false
+      };
+
+      const activeIdx = list.findIndex(c => c.id === activeCase.id);
+      const completedInList = list.filter(c => state.caseProgress[c.id] && state.caseProgress[c.id].revealed).length;
+      const caseOptionsHtml = list.map((c, idx) => {
+        const done = state.caseProgress[c.id] && state.caseProgress[c.id].revealed;
+        return `<option value="${c.id}" ${c.id === activeCase.id ? 'selected' : ''}>${done ? '✓ ' : ''}[${c.regionLabel} ${c.year}] #${idx + 1} ${escapeHtml(c.title)}</option>`;
+      }).join('');
+
+      const trapsHtml = CASE_TRAPS.map(t => {
+        const selected = (prog.traps || []).includes(t);
+        return `
+          <button type="button" data-trap="${t}" class="case-trap-btn px-2.5 py-1 rounded-full text-xs font-medium border transition-all ${
+            selected
+              ? 'border-amber-500 bg-amber-50 text-amber-800 font-semibold'
+              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+          }">
+            ${selected ? '✓ ' : '+ '}${t}
+          </button>
+        `;
+      }).join('');
+
+      let revealHtml = '';
+      if (prog.revealed && !activeCase.isCustom) {
+        revealHtml = `
+          <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+            <div class="bg-emerald-50/80 px-5 py-3.5 border-b border-emerald-100 flex items-center justify-between">
+              <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>第二＆三階段：調查真相與第一性原理成因拆解</span>
+              </div>
+              <span class="text-xs font-semibold text-emerald-700">已完成推演</span>
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">調查結果與關鍵轉折</h4>
+                <p class="text-sm text-slate-800 leading-relaxed">${activeCase.verdict}</p>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-bold text-violet-700 mb-2.5 flex items-center gap-1.5">
+                  <i data-lucide="atom" class="w-4 h-4"></i>
+                  <span>第一性原理三層成因拆解</span>
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div class="rounded-xl border border-rose-200/70 bg-rose-50/40 p-4">
+                    <div class="text-xs font-bold text-rose-800 mb-1.5">1. 心理與動機機制</div>
+                    <p class="text-xs text-slate-700 leading-relaxed">${activeCase.firstPrinciples.psych}</p>
+                  </div>
+                  <div class="rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-4">
+                    <div class="text-xs font-bold text-indigo-800 mb-1.5">2. 物理與情境條件</div>
+                    <p class="text-xs text-slate-700 leading-relaxed">${activeCase.firstPrinciples.physical}</p>
+                  </div>
+                  <div class="rounded-xl border border-amber-200/70 bg-amber-50/40 p-4">
+                    <div class="text-xs font-bold text-amber-800 mb-1.5">3. 制度與預防盲點</div>
+                    <p class="text-xs text-slate-700 leading-relaxed">${activeCase.firstPrinciples.system}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-violet-50 border border-violet-200/80 p-4 flex items-start gap-2.5">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-violet-600 shrink-0 mt-0.5"></i>
+                <p class="text-xs text-violet-950 font-medium leading-relaxed"><span class="font-bold">核心思維啟示：</span>${activeCase.keyLesson}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      ws.innerHTML = `
+        <!-- Compact 50-Case Selector Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg shrink-0">共 ${list.length} 宗（已推演 ${completedInList}）</span>
+            <select id="case-dropdown-select" aria-label="選擇刑案卷宗" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              ${caseOptionsHtml}
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 justify-end">
+            <button type="button" id="btn-prev-case" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1 transition-colors">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i><span>上一宗</span>
+            </button>
+            <button type="button" id="btn-next-case" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1 transition-colors">
+              <span>下一宗</span><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage 1: Blind Clues & Deduction Form -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${activeCase.region === 'HK' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700'}">${activeCase.regionLabel}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${activeCase.typeLabel}</span>
+                <span class="text-xs font-medium text-slate-400">${activeCase.year}</span>
+              </div>
+              <h2 class="text-lg font-bold text-slate-900">${escapeHtml(activeCase.title)}</h2>
+            </div>
+            ${activeCase.isCustom ? `
+              <button type="button" id="btn-delete-custom-case" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 font-medium">刪除此匯入案</button>
+            ` : ''}
+          </div>
+
+          <!-- Clues Box -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-2.5">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="folder-search" class="w-4 h-4 text-indigo-600"></i>
+              <span>第一階段：有限線索盲測（初期公開事實與物證）</span>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-800">
+              ${activeCase.clues.map((clue, idx) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <span class="leading-relaxed">${escapeHtml(clue)}</span>
+                </li>
+              `).join('')}
+            </ul>
+            ${activeCase.prompts && activeCase.prompts.length ? `
+              <div class="pt-2 mt-2 border-t border-slate-200/70 space-y-1">
+                <div class="text-xs font-bold text-violet-700">第一性原理思考引導：</div>
+                ${activeCase.prompts.map(p => `<p class="text-xs text-slate-600">• ${escapeHtml(p)}</p>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- User Deduction Notebook -->
+          <div class="space-y-3.5">
+            <div>
+              <label for="case-input-hypo" class="block text-xs font-semibold text-slate-700 mb-1">1. 我的事發經過推演（根據現有物理線索，你推斷發生了什麼？）</label>
+              <textarea id="case-input-hypo" rows="2" placeholder="先寫下你的推論與核心假設，再揭曉真相對照盲點..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(prog.hypothesis || '')}</textarea>
+            </div>
+            <div>
+              <label for="case-input-missing" class="block text-xs font-semibold text-slate-700 mb-1">2. 關鍵資訊缺口 / 替代解釋（還需要查證什麼才能排除其他可能？）</label>
+              <textarea id="case-input-missing" rows="2" placeholder="例如：需驗證通聯時間軸、排除機械故障、確認母體基礎比率..." class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(prog.missing || '')}</textarea>
+            </div>
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1.5">3. 本案最需警惕的思維陷阱（可複選）</span>
+              <div class="flex flex-wrap gap-1.5">${trapsHtml}</div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <button type="button" id="btn-copy-case-deduction" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>複製我的推演（可貼回對話核對）</span>
+            </button>
+            ${!activeCase.isCustom ? `
+              <button type="button" id="btn-reveal-case" class="px-4 py-2 rounded-xl ${prog.revealed ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs">
+                <i data-lucide="${prog.revealed ? 'check-circle-2' : 'unlock'}" class="w-4 h-4"></i>
+                <span>${prog.revealed ? '已揭曉真相與第一性原理拆解' : '鎖定推演並揭曉調查真相 (+20 XP)'}</span>
+              </button>
+            ` : `
+              <button type="button" id="btn-save-custom-deduction" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs">
+                <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+                <span>儲存推演紀錄 (+15 XP)</span>
+              </button>
+            `}
+          </div>
+        </div>
+
+        ${revealHtml}
+      `;
+
+      // Bind dynamic case listeners
+      const dd = document.getElementById('case-dropdown-select');
+      if (dd) {
+        dd.addEventListener('change', e => {
+          state.currentCaseId = e.target.value;
+          saveState();
+          renderCases();
+        });
+      }
+      const prevCaseBtn = document.getElementById('btn-prev-case');
+      if (prevCaseBtn) {
+        prevCaseBtn.addEventListener('click', () => {
+          const prevIdx = (activeIdx - 1 + list.length) % list.length;
+          state.currentCaseId = list[prevIdx].id;
+          saveState();
+          renderCases();
+        });
+      }
+      const nextCaseBtn = document.getElementById('btn-next-case');
+      if (nextCaseBtn) {
+        nextCaseBtn.addEventListener('click', () => {
+          const nextIdx = (activeIdx + 1) % list.length;
+          state.currentCaseId = list[nextIdx].id;
+          saveState();
+          renderCases();
+        });
+      }
+
+      const ensureProg = () => {
+        if (!state.caseProgress[activeCase.id]) {
+          state.caseProgress[activeCase.id] = { hypothesis: '', missing: '', traps: [], revealed: false };
+        }
+        return state.caseProgress[activeCase.id];
+      };
+
+      document.getElementById('case-input-hypo').addEventListener('input', e => {
+        ensureProg().hypothesis = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('case-input-missing').addEventListener('input', e => {
+        ensureProg().missing = e.target.value;
+        saveState();
+      });
+
+      ws.querySelectorAll('.case-trap-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = ensureProg();
+          const t = btn.dataset.trap;
+          const idx = p.traps.indexOf(t);
+          if (idx >= 0) p.traps.splice(idx, 1);
+          else p.traps.push(t);
+          saveState();
+          renderCases();
+        });
+      });
+
+      document.getElementById('btn-copy-case-deduction').addEventListener('click', () => {
+        const p = ensureProg();
+        const text = [
+          `【刑案推演筆記 — ${activeCase.title}】`,
+          `事發經過推演：${p.hypothesis || '（未填寫）'}`,
+          `關鍵資訊缺口／替代解釋：${p.missing || '（未填寫）'}`,
+          `警戒思維陷阱：${p.traps.length ? p.traps.join('、') : '未勾選'}`
+        ].join('\n');
+        copyText(text, '已複製推演筆記，可直接貼回對話檢核！');
+      });
+
+      const revealBtn = document.getElementById('btn-reveal-case');
+      if (revealBtn) {
+        revealBtn.addEventListener('click', () => {
+          const p = ensureProg();
+          if (!p.revealed) {
+            p.revealed = true;
+            state.xp += 20;
+            saveState();
+            renderHeader();
+            renderCases();
+            showToast('已揭曉調查真相與第一性原理拆解！獲得 +20 XP');
+          }
+        });
+      }
+
+      const saveCustomBtn = document.getElementById('btn-save-custom-deduction');
+      if (saveCustomBtn) {
+        saveCustomBtn.addEventListener('click', () => {
+          const p = ensureProg();
+          if (!p.revealed) {
+            p.revealed = true;
+            state.xp += 15;
+            saveState();
+            renderHeader();
+            renderCases();
+            showToast('已儲存推演紀錄！獲得 +15 XP');
+          } else {
+            saveState();
+            showToast('已更新推演內容');
+          }
+        });
+      }
+
+      const delCustomBtn = document.getElementById('btn-delete-custom-case');
+      if (delCustomBtn) {
+        delCustomBtn.addEventListener('click', () => {
+          state.customCases = state.customCases.filter(c => c.id !== activeCase.id);
+          delete state.caseProgress[activeCase.id];
+          state.currentCaseId = BUILTIN_CASES[0].id;
+          saveState();
+          renderCases();
+          showToast('已刪除該匯入案件');
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== TAB 2: DISSECTOR ====================
+    function calculateDissectorAnalysis() {
+      const d = state.dissector;
+      const baseByLevel = { 1: 28, 2: 48, 3: 68, 4: 88 };
+      let score = baseByLevel[d.evidenceLevel] || 48;
+
+      d.redFlags.forEach(flagId => {
+        const rf = RED_FLAGS.find(x => x.id === flagId);
+        if (rf) score -= rf.penalty;
+      });
+
+      if (d.alternative.trim().length > 8) score -= 4;
+      score = Math.max(5, Math.min(98, score));
+
+      let verdict = '需補充證據';
+      let badgeClass = 'bg-amber-100 text-amber-800';
+      let barClass = 'bg-amber-500';
+      let summary = '論證具備部分資訊，但仍有明顯漏洞或未經驗證的前提，建議進一步追問證據來源。';
+
+      if (score >= 75) {
+        verdict = '論證相對嚴謹';
+        badgeClass = 'bg-emerald-100 text-emerald-800';
+        barClass = 'bg-emerald-500';
+        summary = '證據等級較高且未發現明顯邏輯謬誤，可作為決策參考，但仍建議確認潛在的替代解釋。';
+      } else if (score < 40) {
+        verdict = '高度可疑 / 警訊密集';
+        badgeClass = 'bg-rose-100 text-rose-800';
+        barClass = 'bg-rose-500';
+        summary = '證據薄弱或存在多項邏輯陷阱，極可能具有誤導性，切勿僅憑此說法做重要決定。';
+      }
+
+      const questions = [];
+      d.redFlags.forEach(flagId => {
+        const rf = RED_FLAGS.find(x => x.id === flagId);
+        if (rf) questions.push(rf.q);
+      });
+      if (d.evidenceLevel <= 2) {
+        questions.push('除了個人故事或單一案例之外，有沒有更大規模、具對照組的客觀數據支持這個說法？');
+      }
+      if (d.assumption.trim()) {
+        questions.push(`如果「${d.assumption.trim()}」這個前提其實不成立，原本的結論還會對嗎？`);
+      }
+      if (d.firstPrinciple && d.firstPrinciple.trim()) {
+        questions.push(`回到第一性原理（${d.firstPrinciple.trim().slice(0, 36)}${d.firstPrinciple.trim().length > 36 ? '…' : ''}），現有方案是否只是沿用慣例？`);
+      }
+      if (questions.length === 0) {
+        questions.push('這個論點最容易被推翻的反例是什麼？有哪些反面證據尚未被納入考量？');
+      }
+
+      return { score, verdict, badgeClass, barClass, summary, questions: questions.slice(0, 4) };
+    }
+
+    function renderDissector() {
+      const d = state.dissector;
+      document.getElementById('input-claim').value = d.claim;
+      document.getElementById('input-evidence').value = d.evidence;
+      document.getElementById('input-assumption').value = d.assumption;
+      document.getElementById('input-alternative').value = d.alternative;
+      document.getElementById('input-first-principle').value = d.firstPrinciple || '';
+
+      document.querySelectorAll('.ev-level-btn').forEach(btn => {
+        const lvl = Number(btn.dataset.level);
+        const active = lvl === d.evidenceLevel;
+        btn.className = active
+          ? 'ev-level-btn px-2.5 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-xs font-semibold text-center transition-all shadow-xs'
+          : 'ev-level-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium text-center transition-all';
+      });
+
+      const rfContainer = document.getElementById('redflag-group');
+      rfContainer.innerHTML = RED_FLAGS.map(rf => {
+        const active = d.redFlags.includes(rf.id);
+        return `
+          <button type="button" data-rf="${rf.id}" class="rf-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all flex items-center gap-1.5 ${
+            active
+              ? 'border-rose-500 bg-rose-50 text-rose-700 font-semibold'
+              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+          }">
+            <span>${active ? '✓' : '+'}</span>
+            <span>${rf.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      rfContainer.querySelectorAll('.rf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.rf;
+          const idx = state.dissector.redFlags.indexOf(id);
+          if (idx >= 0) state.dissector.redFlags.splice(idx, 1);
+          else state.dissector.redFlags.push(id);
+          saveState();
+          renderDissector();
+        });
+      });
+
+      updateDissectorReport();
+      renderSavedAnalyses();
+    }
+
+    function updateDissectorReport() {
+      const res = calculateDissectorAnalysis();
+      const badge = document.getElementById('dissect-verdict-badge');
+      badge.textContent = res.verdict;
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-semibold ${res.badgeClass}`;
+
+      document.getElementById('dissect-score').textContent = res.score;
+      const bar = document.getElementById('dissect-score-bar');
+      bar.style.width = `${res.score}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${res.barClass}`;
+
+      document.getElementById('dissect-summary').textContent = res.summary;
+
+      const qList = document.getElementById('dissect-questions');
+      qList.innerHTML = res.questions.map(q => `
+        <li class="bg-white rounded-xl p-3 border border-slate-200/70 flex items-start gap-2">
+          <span class="text-indigo-500 font-bold mt-0.5">•</span>
+          <span class="leading-relaxed">${q}</span>
+        </li>
+      `).join('');
+    }
+
+    function renderSavedAnalyses() {
+      const list = state.savedAnalyses;
+      document.getElementById('saved-count-badge').textContent = `${list.length} 筆`;
+      const container = document.getElementById('saved-analyses-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">尚未儲存任何拆解筆記。試著載入上方範例或輸入一段新聞觀點開始拆解！</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <div class="rounded-xl border border-slate-200/80 p-4 bg-slate-50/50 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${item.score >= 75 ? 'bg-emerald-100 text-emerald-800' : item.score < 40 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">可信度 ${item.score} 分</span>
+              <span class="text-xs font-semibold text-slate-600">${item.verdict}</span>
+              <span class="text-[11px] text-slate-400">${item.timestamp}</span>
+            </div>
+            <p class="text-sm font-semibold text-slate-900 break-words">${escapeHtml(item.claim)}</p>
+            ${item.redFlags.length > 0 ? `
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                ${item.redFlags.map(rf => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70">${rf}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <button type="button" data-del-id="${item.id}" class="del-analysis-btn text-xs text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors shrink-0 self-end sm:self-start" title="刪除筆記">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.del-analysis-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delId;
+          state.savedAnalyses = state.savedAnalyses.filter(x => x.id !== id);
+          saveState();
+          renderSavedAnalyses();
+          showToast('已刪除該筆拆解筆記');
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== TAB 3: GUIDE ====================
+    function renderGuide() {
+      document.querySelectorAll('.guide-filter-btn').forEach(btn => {
+        const active = btn.dataset.gcat === state.guideFilter;
+        btn.className = active
+          ? 'guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white'
+          : 'guide-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200/80';
+      });
+
+      const kw = state.guideSearch.trim().toLowerCase();
+      const filtered = GUIDE_ITEMS.filter(item => {
+        const isMastered = state.masteredGuides.includes(item.id);
+        const catOk = state.guideFilter === 'all'
+          || (state.guideFilter === 'mastered' ? isMastered : item.category === state.guideFilter);
+        const kwOk = !kw
+          || item.name.toLowerCase().includes(kw)
+          || item.en.toLowerCase().includes(kw)
+          || item.def.toLowerCase().includes(kw)
+          || item.example.toLowerCase().includes(kw);
+        return catOk && kwOk;
+      });
+
+      const grid = document.getElementById('guide-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">找不到符合條件的思維概念，試試其他關鍵字。</div>`;
+        return;
+      }
+
+      const catLabels = { logic: '邏輯謬誤', bias: '認知偏誤', data: '數據陷阱', first_principles: '第一性原理' };
+      const catColors = {
+        logic: 'bg-indigo-50 text-indigo-700',
+        bias: 'bg-amber-50 text-amber-700',
+        data: 'bg-emerald-50 text-emerald-700',
+        first_principles: 'bg-violet-50 text-violet-700'
+      };
+
+      grid.innerHTML = filtered.map(item => {
+        const isMastered = state.masteredGuides.includes(item.id);
+        const isExpanded = state.expandedGuideId === item.id;
+        return `
+          <div class="bg-white rounded-2xl border ${isMastered ? 'border-emerald-300/90' : 'border-slate-200/80'} p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${catColors[item.category]} mb-1.5">${catLabels[item.category]}</span>
+                  <h3 class="text-base font-bold text-slate-900">${item.name}</h3>
+                  <p class="text-xs text-slate-400 font-medium">${item.en}</p>
+                </div>
+                <button type="button" data-master-id="${item.id}" class="master-btn px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors shrink-0 ${
+                  isMastered
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-700'
+                }">
+                  ${isMastered ? '✓ 已掌握' : '標記掌握'}
+                </button>
+              </div>
+              <p class="text-sm text-slate-600 leading-relaxed">${item.def}</p>
+
+              ${isExpanded ? `
+                <div class="mt-3.5 pt-3.5 border-t border-slate-100 space-y-2.5 text-xs">
+                  <div class="bg-slate-50 rounded-xl p-3">
+                    <span class="font-bold text-slate-500 block mb-0.5">常見例子</span>
+                    <p class="text-slate-700 leading-relaxed">${item.example}</p>
+                  </div>
+                  <div class="bg-indigo-50/70 rounded-xl p-3">
+                    <span class="font-bold text-indigo-700 block mb-0.5">破招反問句</span>
+                    <p class="text-indigo-950 leading-relaxed">${item.counter}</p>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <button type="button" data-expand-id="${item.id}" class="expand-guide-btn text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 self-start pt-1">
+              <span>${isExpanded ? '收起範例與破招' : '查看例子與破招反問'}</span>
+              <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.master-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.masterId;
+          const idx = state.masteredGuides.indexOf(id);
+          if (idx >= 0) {
+            state.masteredGuides.splice(idx, 1);
+            showToast('已取消掌握標記');
+          } else {
+            state.masteredGuides.push(id);
+            state.xp += 10;
+            showToast('已標記為掌握！獲得 +10 XP');
+          }
+          saveState();
+          renderHeader();
+          renderGuide();
+        });
+      });
+
+      grid.querySelectorAll('.expand-guide-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.expandId;
+          state.expandedGuideId = state.expandedGuideId === id ? null : id;
+          renderGuide();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== TAB 4: STATS ====================
+    function renderStats() {
+      const lvl = getLevelInfo(state.xp);
+      document.getElementById('stat-level').textContent = `Lv.${lvl.level} ${lvl.title}`;
+      document.getElementById('stat-xp-sub').textContent = lvl.next
+        ? `${state.xp} XP（距下一級還差 ${lvl.next - state.xp} XP）`
+        : `${state.xp} XP（已達最高等級）`;
+
+      const answeredEntries = Object.values(state.answeredMap);
+      const answeredCount = answeredEntries.length;
+      const correctCount = answeredEntries.filter(x => x.isCorrect).length;
+      const acc = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
+
+      document.getElementById('stat-accuracy').textContent = acc !== null ? `${acc}%` : '—';
+      document.getElementById('stat-answered-sub').textContent = `已完成 ${answeredCount} / ${SCENARIOS.length} 題`;
+      document.getElementById('stat-best-streak').textContent = `${state.bestStreak} 連勝`;
+      document.getElementById('stat-cur-streak').textContent = `目前連勝：${state.streak}`;
+      document.getElementById('stat-mastered').textContent = `${state.masteredGuides.length} / ${GUIDE_ITEMS.length}`;
+      document.getElementById('stat-notes-sub').textContent = `拆解筆記：${state.savedAnalyses.length} 筆`;
+
+      // Per-category stats
+      const categories = [
+        { key: 'logic', label: '邏輯謬誤辨識', color: 'bg-indigo-600' },
+        { key: 'bias', label: '認知偏誤覺察', color: 'bg-amber-500' },
+        { key: 'data', label: '數據與統計判讀', color: 'bg-emerald-500' },
+        { key: 'first_principles', label: '第一性原理與專項推論', color: 'bg-violet-600' }
+      ];
+
+      const catScores = {};
+      const breakdownHtml = categories.map(c => {
+        const qs = SCENARIOS.filter(q => q.category === c.key);
+        const ans = qs.filter(q => state.answeredMap[q.id]);
+        const ok = ans.filter(q => state.answeredMap[q.id].isCorrect);
+        const pct = qs.length > 0 ? Math.round((ok.length / qs.length) * 100) : 0;
+        catScores[c.key] = Math.max(15, pct);
+
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold text-slate-700">${c.label}</span>
+              <span class="text-slate-500 font-medium">答對 ${ok.length} / ${qs.length} 題 (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${c.color} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('category-breakdown').innerHTML = breakdownHtml;
+
+      // Radar Chart
+      const completedCasesCount = Object.values(state.caseProgress || {}).filter(p => p && p.revealed).length;
+      const dissectScore = Math.min(100, Math.max(15, state.savedAnalyses.length * 20 + completedCasesCount * 15 + (state.masteredGuides.length * 3)));
+      const radarData = [
+        catScores.logic,
+        catScores.bias,
+        catScores.data,
+        catScores.first_principles,
+        dissectScore
+      ];
+
+      const canvas = document.getElementById('radar-chart');
+      if (canvas && window.Chart) {
+        if (radarChartInstance) {
+          radarChartInstance.destroy();
+        }
+        radarChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'radar',
+          data: {
+            labels: ['邏輯辨識', '偏誤覺察', '數據判讀', '第一性原理', '實戰拆解'],
+            datasets: [{
+              label: '能力指數',
+              data: radarData,
+              backgroundColor: 'rgba(79, 70, 229, 0.16)',
+              borderColor: 'rgba(79, 70, 229, 0.9)',
+              borderWidth: 2,
+              pointBackgroundColor: '#4f46e5',
+              pointBorderColor: '#ffffff',
+              pointRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                ticks: { stepSize: 25, display: false },
+                grid: { color: '#e2e8f0' },
+                angleLines: { color: '#e2e8f0' },
+                pointLabels: {
+                  font: { size: 12, weight: '600', family: "'Inter', 'Noto Sans TC', sans-serif" },
+                  color: '#334155'
+                }
+              }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+    }
+
+    // ==================== EVENT BINDINGS ====================
+    function init() {
+      // Nav buttons
+      document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('header-xp-btn').addEventListener('click', () => switchTab('stats'));
+
+      // Train filters & navigation
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.categoryFilter = btn.dataset.cat;
+          state.currentQuestionIndex = 0;
+          hintVisible = false;
+          saveState();
+          renderTrain();
+        });
+      });
+
+      document.getElementById('train-domain-select').addEventListener('change', e => {
+        state.domainFilter = e.target.value;
+        state.currentQuestionIndex = 0;
+        hintVisible = false;
+        saveState();
+        renderTrain();
+      });
+
+      document.getElementById('train-diff-select').addEventListener('change', e => {
+        state.difficultyFilter = e.target.value;
+        state.currentQuestionIndex = 0;
+        hintVisible = false;
+        saveState();
+        renderTrain();
+      });
+
+      document.getElementById('btn-prev-q').addEventListener('click', () => {
+        const list = getFilteredScenarios();
+        if (list.length === 0) return;
+        state.currentQuestionIndex = (state.currentQuestionIndex - 1 + list.length) % list.length;
+        hintVisible = false;
+        saveState();
+        renderTrain();
+      });
+
+      document.getElementById('btn-next-q').addEventListener('click', () => {
+        const list = getFilteredScenarios();
+        if (list.length === 0) return;
+        state.currentQuestionIndex = (state.currentQuestionIndex + 1) % list.length;
+        hintVisible = false;
+        saveState();
+        renderTrain();
+      });
+
+      document.getElementById('btn-random-q').addEventListener('click', () => {
+        const list = getFilteredScenarios();
+        if (list.length === 0) return;
+        const unansweredIndices = list
+          .map((q, idx) => (!state.answeredMap[q.id] ? idx : -1))
+          .filter(idx => idx !== -1);
+        if (unansweredIndices.length > 0) {
+          const pick = unansweredIndices[Math.floor(Math.random() * unansweredIndices.length)];
+          state.currentQuestionIndex = pick;
+        } else {
+          state.currentQuestionIndex = Math.floor(Math.random() * list.length);
+          showToast('目前篩選題目已全部作答完畢，為你隨機複習！');
+        }
+        hintVisible = false;
+        saveState();
+        renderTrain();
+      });
+
+      // Case Deduction controls
+      document.querySelectorAll('.case-region-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.caseRegionFilter = btn.dataset.region;
+          saveState();
+          renderCases();
+        });
+      });
+
+      document.getElementById('btn-random-case').addEventListener('click', () => {
+        const list = getFilteredCases();
+        if (list.length === 0) return;
+        const unrevealed = list.filter(c => !(state.caseProgress[c.id] && state.caseProgress[c.id].revealed));
+        const pool = unrevealed.length > 0 ? unrevealed : list;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        state.currentCaseId = pick.id;
+        saveState();
+        renderCases();
+        showToast(`已隨機抽取：${pick.title}`);
+      });
+
+      const importDrawer = document.getElementById('import-case-drawer');
+      document.getElementById('btn-toggle-import-case').addEventListener('click', () => {
+        importDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-import-case').addEventListener('click', () => {
+        importDrawer.classList.add('hidden');
+      });
+      document.getElementById('btn-submit-import-case').addEventListener('click', () => {
+        const title = document.getElementById('import-case-title').value.trim();
+        const region = document.getElementById('import-case-region').value;
+        const rawClues = document.getElementById('import-case-clues').value.trim();
+        if (!title || !rawClues) {
+          showToast('請填寫案件標題與至少一條線索');
+          return;
+        }
+        const clues = rawClues.split(/\n+/).map(s => s.trim()).filter(Boolean);
+        const now = new Date();
+        const newCase = {
+          id: `custom_${Date.now()}`,
+          region,
+          regionLabel: region === 'HK' ? '香港' : '台灣',
+          year: `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`,
+          typeLabel: '匯入新聞案',
+          title,
+          clues,
+          prompts: ['請推演最合理的事發經過，並列出目前媒體報導中尚未被證實的缺口。'],
+          isCustom: true
+        };
+        state.customCases.unshift(newCase);
+        state.caseRegionFilter = 'all';
+        state.currentCaseId = newCase.id;
+        saveState();
+        document.getElementById('import-case-title').value = '';
+        document.getElementById('import-case-clues').value = '';
+        importDrawer.classList.add('hidden');
+        renderCases();
+        showToast('已建立盲測推演卷宗！');
+      });
+
+      // Batch CSV / JSON file import & JSON paste & Export
+      function parseCsvLine(line) {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      }
+
+      function normalizeImportedCase(obj) {
+        if (!obj || !obj.title) return null;
+        const region = (obj.region === 'TW' || obj.region === '台灣') ? 'TW' : 'HK';
+        const clues = Array.isArray(obj.clues)
+          ? obj.clues
+          : String(obj.clues || '').split(/[;\n|]+/).map(s => s.trim()).filter(Boolean);
+        if (clues.length === 0) return null;
+        const hasFull = Boolean(obj.verdict);
+        return {
+          id: obj.id || `custom_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          region,
+          regionLabel: region === 'HK' ? '香港' : '台灣',
+          year: String(obj.year || new Date().getFullYear()),
+          typeLabel: obj.typeLabel || (hasFull ? '匯入經典案' : '匯入新聞案'),
+          title: String(obj.title),
+          clues,
+          prompts: Array.isArray(obj.prompts) && obj.prompts.length ? obj.prompts : ['請推演最合理的事發經過，並列出目前欠缺的關鍵物證或替代解釋。'],
+          verdict: obj.verdict || '',
+          firstPrinciples: obj.firstPrinciples || null,
+          keyLesson: obj.keyLesson || '',
+          isCustom: !hasFull
+        };
+      }
+
+      function importCsvText(text) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        const imported = [];
+        if (lines.length > 1) {
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCsvLine(lines[i]);
+            if (cols.length >= 6) {
+              const obj = {
+                id: cols[0] || undefined,
+                region: cols[1],
+                year: cols[2],
+                typeLabel: cols[3],
+                title: cols[4],
+                clues: cols[5],
+                verdict: cols[6] || '',
+                firstPrinciples: (cols[7] || cols[8] || cols[9]) ? {
+                  psych: cols[7] || '',
+                  physical: cols[8] || '',
+                  system: cols[9] || ''
+                } : null,
+                keyLesson: cols[10] ? `警戒思維陷阱：${cols[10]}` : ''
+              };
+              const norm = normalizeImportedCase(obj);
+              if (norm) imported.push(norm);
+            }
+          }
+        }
+        return imported;
+      }
+
+      const syncUrlInput = document.getElementById('sync-sheet-url');
+      const syncStatusEl = document.getElementById('sync-sheet-status');
+      const savedSyncUrl = localStorage.getItem('ctl_sheet_sync_url');
+      if (savedSyncUrl && syncUrlInput) syncUrlInput.value = savedSyncUrl;
+
+      const btnSyncSheets = document.getElementById('btn-sync-sheets');
+      if (btnSyncSheets) {
+        btnSyncSheets.addEventListener('click', async () => {
+          const url = (syncUrlInput ? syncUrlInput.value.trim() : '');
+          if (!url) {
+            showToast('請輸入試算表 CSV 匯出網址');
+            return;
+          }
+          localStorage.setItem('ctl_sheet_sync_url', url);
+          btnSyncSheets.disabled = true;
+          btnSyncSheets.classList.add('opacity-70');
+          if (syncStatusEl) {
+            syncStatusEl.className = 'text-[11px] text-indigo-700';
+            syncStatusEl.textContent = '正在連線 Google Sheets 同步最新卷宗...';
+          }
+          try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const csvText = await res.text();
+            if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('ServiceLogin')) {
+              throw new Error('AUTH_REQUIRED');
+            }
+            const imported = importCsvText(csvText);
+            if (!imported.length) {
+              throw new Error('NO_ROWS');
+            }
+            const existingTitles = new Set(getAllCases().map(c => c.title));
+            const uniqueNew = imported.filter(c => !existingTitles.has(c.title));
+            if (uniqueNew.length > 0) {
+              state.customCases = [...uniqueNew, ...(state.customCases || [])];
+              state.currentCaseId = uniqueNew[0].id;
+              saveState();
+              renderCases();
+            }
+            if (syncStatusEl) {
+              syncStatusEl.className = 'text-[11px] text-emerald-700 font-medium';
+              syncStatusEl.textContent = uniqueNew.length > 0
+                ? `同步成功！已新增 ${uniqueNew.length} 宗新刑案（總計 ${getAllCases().length} 宗）。`
+                : `已是最新狀態（雲端讀取 ${imported.length} 宗，目前共 ${getAllCases().length} 宗）。`;
+            }
+            showToast(uniqueNew.length > 0 ? `成功同步 ${uniqueNew.length} 宗新刑案！` : '目前已是最新卷宗！');
+          } catch (err) {
+            if (syncStatusEl) {
+              syncStatusEl.className = 'text-[11px] text-amber-700';
+              if (err.message === 'AUTH_REQUIRED') {
+                syncStatusEl.textContent = '此試算表目前為私人權限，請於 Google Sheets 將共用設為「知道連結的使用者皆可檢視」，或改用左側手動匯入 CSV。';
+              } else {
+                syncStatusEl.textContent = '同步失敗（可能受瀏覽器跨域限制或尚未公開試算表），建議使用左側 CSV 匯入或貼上 JSON。';
+              }
+            }
+            showToast('無法直接連線試算表，請查看下方提示');
+          } finally {
+            btnSyncSheets.disabled = false;
+            btnSyncSheets.classList.remove('opacity-70');
+          }
+        });
+      }
+
+      document.getElementById('import-csv-file').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || '').trim();
+            let imported = [];
+            if (file.name.toLowerCase().endsWith('.json') || text.startsWith('[') || text.startsWith('{')) {
+              const parsed = JSON.parse(text);
+              const arr = Array.isArray(parsed) ? parsed : [parsed];
+              imported = arr.map(normalizeImportedCase).filter(Boolean);
+            } else {
+              const lines = text.split(/\r?\n/).filter(l => l.trim());
+              if (lines.length > 1) {
+                for (let i = 1; i < lines.length; i++) {
+                  const cols = parseCsvLine(lines[i]);
+                  if (cols.length >= 6) {
+                    const obj = {
+                      id: cols[0] || undefined,
+                      region: cols[1],
+                      year: cols[2],
+                      typeLabel: cols[3],
+                      title: cols[4],
+                      clues: cols[5],
+                      verdict: cols[6] || '',
+                      firstPrinciples: (cols[7] || cols[8] || cols[9]) ? {
+                        psych: cols[7] || '',
+                        physical: cols[8] || '',
+                        system: cols[9] || ''
+                      } : null,
+                      keyLesson: cols[10] ? `警戒思維陷阱：${cols[10]}` : ''
+                    };
+                    const norm = normalizeImportedCase(obj);
+                    if (norm) imported.push(norm);
+                  }
+                }
+              }
+            }
+            if (imported.length === 0) {
+              showToast('未解析到有效案件，請確認 CSV/JSON 欄位格式');
+              return;
+            }
+            const existingTitles = new Set(getAllCases().map(c => c.title));
+            const uniqueNew = imported.filter(c => !existingTitles.has(c.title));
+            state.customCases = [...uniqueNew, ...(state.customCases || [])];
+            if (uniqueNew.length > 0) state.currentCaseId = uniqueNew[0].id;
+            saveState();
+            renderCases();
+            showToast(`成功批次匯入 ${uniqueNew.length} 宗新刑案！`);
+          } catch (err) {
+            showToast('檔案解析失敗，請確認為標準 CSV 或 JSON');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      document.getElementById('btn-paste-json-case').addEventListener('click', () => {
+        const raw = document.getElementById('import-json-paste').value.trim();
+        if (!raw) {
+          showToast('請先貼上 JSON 文字');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const arr = Array.isArray(parsed) ? parsed : [parsed];
+          const imported = arr.map(normalizeImportedCase).filter(Boolean);
+          if (imported.length === 0) {
+            showToast('JSON 缺少 title 或 clues 欄位');
+            return;
+          }
+          state.customCases = [...imported, ...(state.customCases || [])];
+          state.currentCaseId = imported[0].id;
+          saveState();
+          document.getElementById('import-json-paste').value = '';
+          importDrawer.classList.add('hidden');
+          renderCases();
+          showToast(`已匯入 ${imported.length} 宗推演卷宗！`);
+        } catch (err) {
+          showToast('JSON 格式有誤，請檢查括號與引號');
+        }
+      });
+
+      document.getElementById('btn-export-cases-json').addEventListener('click', () => {
+        const data = JSON.stringify(getAllCases(), null, 2);
+        copyText(data, `已複製全部 ${getAllCases().length} 宗卷宗 JSON！`);
+      });
+
+      // Dissector inputs
+      ['claim', 'evidence', 'assumption', 'alternative'].forEach(field => {
+        document.getElementById(`input-${field}`).addEventListener('input', e => {
+          state.dissector[field] = e.target.value;
+          saveState();
+          updateDissectorReport();
+        });
+      });
+
+      document.getElementById('input-first-principle').addEventListener('input', e => {
+        state.dissector.firstPrinciple = e.target.value;
+        saveState();
+        updateDissectorReport();
+      });
+
+      document.querySelectorAll('.ev-level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dissector.evidenceLevel = Number(btn.dataset.level);
+          saveState();
+          renderDissector();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          state.dissector = JSON.parse(JSON.stringify(p));
+          saveState();
+          renderDissector();
+          showToast('已載入實戰範例！');
+        });
+      });
+
+      document.getElementById('btn-clear-dissect').addEventListener('click', () => {
+        state.dissector = JSON.parse(JSON.stringify(DEFAULT_STATE.dissector));
+        saveState();
+        renderDissector();
+        showToast('已清空拆解表單');
+      });
+
+      document.getElementById('btn-save-analysis').addEventListener('click', () => {
+        const claim = state.dissector.claim.trim();
+        if (!claim) {
+          showToast('請先輸入「核心主張」再儲存筆記');
+          return;
+        }
+        const res = calculateDissectorAnalysis();
+        const flagLabels = state.dissector.redFlags
+          .map(id => (RED_FLAGS.find(x => x.id === id) || {}).label)
+          .filter(Boolean);
+
+        const now = new Date();
+        const ts = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        state.savedAnalyses.unshift({
+          id: `note_${Date.now()}`,
+          timestamp: ts,
+          claim,
+          score: res.score,
+          verdict: res.verdict,
+          redFlags: flagLabels
+        });
+        state.xp += 15;
+        saveState();
+        renderHeader();
+        renderSavedAnalyses();
+        showToast('已儲存至思辨筆記！獲得 +15 XP');
+      });
+
+      document.getElementById('btn-copy-analysis').addEventListener('click', () => {
+        const d = state.dissector;
+        const res = calculateDissectorAnalysis();
+        const flagLabels = d.redFlags
+          .map(id => (RED_FLAGS.find(x => x.id === id) || {}).label)
+          .filter(Boolean);
+        const report = [
+          `【思辨實驗室 — 論證拆解報告】`,
+          `核心主張：${d.claim || '（未填寫）'}`,
+          `支持證據：${d.evidence || '（未填寫）'}`,
+          `隱藏前提：${d.assumption || '（未填寫）'}`,
+          `替代解釋：${d.alternative || '（未填寫）'}`,
+          `第一性原理還原：${d.firstPrinciple || '（未填寫）'}`,
+          `邏輯警訊：${flagLabels.length ? flagLabels.join('、') : '無'}`,
+          `可信度評估：${res.score}/100（${res.verdict}）`,
+          `建議反問：\n${res.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
+        ].join('\n');
+        copyText(report, '已複製完整拆解報告！');
+      });
+
+      // Guide search & filters
+      document.getElementById('guide-search-input').addEventListener('input', e => {
+        state.guideSearch = e.target.value;
+        renderGuide();
+      });
+
+      document.querySelectorAll('.guide-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.guideFilter = btn.dataset.gcat;
+          saveState();
+          renderGuide();
+        });
+      });
+
+      // Reset modal
+      const modal = document.getElementById('reset-modal');
+      document.getElementById('btn-open-reset').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        state.currentTab = 'stats';
+        hintVisible = false;
+        saveState();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderHeader();
+        renderStats();
+        showToast('所有訓練進度已重置');
+      });
+
+      // Initial render
+      renderHeader();
+      switchTab(state.currentTab);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- Mobile Fixed Bottom Navigation Bar (App-style) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] px-2 pt-1.5 safe-bottom" aria-label="手機主導覽">
+    <div class="grid grid-cols-5 gap-1">
+      <button type="button" data-tab="train" class="nav-btn-mobile py-1.5 px-1 rounded-xl text-[11px] font-medium flex flex-col items-center gap-0.5 transition-all">
+        <i data-lucide="swords" class="w-5 h-5"></i><span>訓練</span>
+      </button>
+      <button type="button" data-tab="cases" class="nav-btn-mobile py-1.5 px-1 rounded-xl text-[11px] font-medium flex flex-col items-center gap-0.5 transition-all">
+        <i data-lucide="file-search" class="w-5 h-5"></i><span>刑案</span>
+      </button>
+      <button type="button" data-tab="dissect" class="nav-btn-mobile py-1.5 px-1 rounded-xl text-[11px] font-medium flex flex-col items-center gap-0.5 transition-all">
+        <i data-lucide="microscope" class="w-5 h-5"></i><span>拆解</span>
+      </button>
+      <button type="button" data-tab="guide" class="nav-btn-mobile py-1.5 px-1 rounded-xl text-[11px] font-medium flex flex-col items-center gap-0.5 transition-all">
+        <i data-lucide="book-open" class="w-5 h-5"></i><span>圖鑑</span>
+      </button>
+      <button type="button" data-tab="stats" class="nav-btn-mobile py-1.5 px-1 rounded-xl text-[11px] font-medium flex flex-col items-center gap-0.5 transition-all">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i><span>能力</span>
+      </button>
+    </div>
+  </nav>
+</body>
+</html>
